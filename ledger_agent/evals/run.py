@@ -1,5 +1,4 @@
-"""Run the eval set against agent/tool variants, score against the independent reference, and log
-every run to MLflow (local file store). `python -m ledger_agent.evals.run --variant all`."""
+"""Run the eval set against agent/tool variants, score against the independent reference, and log every run to MLflow (local file store)."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +16,7 @@ from ..toolbox import MCPToolbox
 from .questions import QUESTIONS
 from .reference import Reference, truth
 
-# name -> (tool variant, model factory, guard on). Everything uses the scripted policy: no LLM.
+# name -> (tool variant, model factory, guard on).
 VARIANTS = {
     "baseline": ("correct", lambda: ScriptedModel(), True),
     "wrong-tools-lifo": ("lifo", lambda: ScriptedModel(), True),

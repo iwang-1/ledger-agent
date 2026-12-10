@@ -1,6 +1,4 @@
-"""Independent reference answers. Shares NO code with ledger_agent.tools: reads the Delta tables
-directly, uses Fraction arithmetic, a signed-quantity ledger for holdings, a deque for FIFO and a
-day-by-day chained return for TWR (the tools chain between trade dates)."""
+"""Independent reference answers."""
 from __future__ import annotations
 
 import itertools

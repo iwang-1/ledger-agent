@@ -28,14 +28,12 @@ class Tools:
     def __init__(self, ledger: Ledger):
         self.ledger = ledger
 
-    # -- hooks the wrong variants override ---------------------------------------------------
     def _lot_index(self, lots: list) -> int:
         return 0  # FIFO: oldest lot first
 
     def _included(self, trade_date: date, as_of: date) -> bool:
         return trade_date <= as_of
 
-    # -- helpers -----------------------------------------------------------------------------
     def _price(self, ticker: str, d: date) -> Decimal:
         last = None
         for pd, c in self.ledger.prices[ticker]:
@@ -78,7 +76,6 @@ class Tools:
         lots, _ = self._lots(as_of)
         return {t: sum(l[0] for l in ls) for t, ls in lots.items() if ls}
 
-    # -- tools -------------------------------------------------------------------------------
     def positions(self, as_of: date) -> dict:
         rows, total = [], Decimal(0)
         for t, qty in sorted(self._held(as_of).items()):

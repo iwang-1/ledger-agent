@@ -71,7 +71,6 @@ async def run_agent(question: str, model, toolbox, guard: bool = True,
     return AgentResult(ABSTAIN, results, rejections, True, max_steps)
 
 
-# ---------------------------------------------------------------------------------------------
 D = r"(\d{4}-\d{2}-\d{2})"
 T = r"\b(?!FIFO\b)([A-Z]{4})\b"  # 4-letter ticker; FIFO is a word in the questions, not a ticker
 

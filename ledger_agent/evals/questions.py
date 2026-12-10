@@ -1,5 +1,4 @@
-"""Hand-written eval questions. `kind` + params say what each asks; ground truth comes from
-evals.reference (independent of the tools), not from typed-in answers."""
+"""Hand-written eval questions."""
 
 QUESTIONS = [
     ('market_value', 'What is the market value of the portfolio on 2025-06-30?', {'as_of': '2025-06-30'}),
