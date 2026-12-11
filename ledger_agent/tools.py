@@ -3,7 +3,8 @@
 Conventions (a deliberately simple, cash-less model, see README Limits):
 - a trade executes at that day's closing price and takes effect at the close;
 - the portfolio holds only the ledger's securities; no cash, fees, dividends or taxes;
-- an as-of date with no price uses the last close on or before it.
+- an as-of date with no price (weekend) uses the last close on or before it; a date after the
+  last price in the ledger is an error, not a stale value.
 """
 from __future__ import annotations
 
@@ -44,6 +45,12 @@ class Tools:
             raise ValueError(f"no price for {ticker} on or before {d}")
         return last
 
+    def _check_covered(self, d: date) -> None:
+        """Refuse dates after the last price in the ledger instead of silently using the last close."""
+        last = max(pd for v in self.ledger.prices.values() for pd, _ in v)
+        if d > last:
+            raise ValueError(f"date {d} is after the last date the ledger covers ({last}); no data for it")
+
     def _check_ticker(self, ticker: str) -> str:
         if ticker not in self.ledger.securities:
             raise ValueError(f"unknown ticker {ticker!r}")
@@ -51,6 +58,7 @@ class Tools:
 
     def _lots(self, as_of: date):
         """FIFO lot book per ticker and realized P&L per ticker through as_of."""
+        self._check_covered(as_of)
         lots: dict[str, list[list[Decimal]]] = defaultdict(list)   # [qty, unit_cost]
         realized: dict[str, Decimal] = defaultdict(Decimal)
         for r in self.ledger.txns:
@@ -116,6 +124,7 @@ class Tools:
         flow dates; flows happen at the close so they never distort a sub-period."""
         if end <= start:
             raise ValueError("end must be after start")
+        self._check_covered(end)
         flow_days = sorted({r["trade_date"] for r in self.ledger.txns if start < r["trade_date"] <= end})
         bounds = sorted({start, end, *flow_days})
         with localcontext() as ctx:
@@ -142,6 +151,7 @@ class Tools:
         """Booked trades with start <= trade_date <= end, oldest first, with the free-text note."""
         if ticker:
             self._check_ticker(ticker)
+        self._check_covered(end)
         rows = [{"txn_id": r["txn_id"], "trade_date": r["trade_date"].isoformat(), "ticker": r["ticker"],
                  "side": r["side"], "quantity": q(r["quantity"], Decimal(1)), "price": q(r["price"]),
                  "note": r.get("note")}

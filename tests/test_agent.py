@@ -125,3 +125,8 @@ def test_new_tools_securities_trades_calc():
     for bad in ({"op": "div", "a": "1", "b": "0"}, {"op": "pow", "a": "1", "b": "2"}, {"op": "add", "a": "x", "b": "2"}):
         with pytest.raises(ToolError):
             asyncio.run(tb.call("calc", bad))
+
+
+def test_future_date_gets_a_refusal_from_the_scripted_policy():
+    r = run("What is the market value of the portfolio on 2026-02-01?", ScriptedModel(), box())
+    assert "cannot answer" in r.answer and r.tool_results == []

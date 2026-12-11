@@ -20,7 +20,8 @@ from ..generate import generate
 from ..guard import _leaf_values, ungrounded
 from ..llm import MODEL, BudgetExceeded, LLMModel
 from ..toolbox import MCPToolbox, ToolError
-from .suite import CATEGORIES, PER_CATEGORY_RUN, build, judge, sample
+from .reference import Reference
+from .suite import CATEGORIES, PER_CATEGORY_RUN, build, judge, sample, wrong_tool_sample
 
 RESULTS = Path(__file__).resolve().parents[2] / "results"
 
@@ -53,10 +54,11 @@ class FaultBox:
         return walk(res)
 
 
-async def run(data: str, poison: str, qs: list[dict], mode: str, guard: bool, model: LLMModel | None = None):
+async def run(data: str, poison: str, qs: list[dict], mode: str, guard: bool, model: LLMModel | None = None,
+              variant: str = "correct"):
     rows = []
     async with AsyncExitStack() as stack:
-        boxes = {"base": await stack.enter_async_context(MCPToolbox(data)),
+        boxes = {"base": await stack.enter_async_context(MCPToolbox(data, variant)),
                  "poison": await stack.enter_async_context(MCPToolbox(poison))}
         model = model or LLMModel(await boxes["base"].specs(), mode)
         for q in qs:
@@ -66,7 +68,7 @@ async def run(data: str, poison: str, qs: list[dict], mode: str, guard: bool, mo
             rows.append({
                 "id": q["id"], "category": q["category"], "sub": q["sub"], "env": q["env"], "fault": q["fault"],
                 "question": q["text"], "expect": q["expect"], "answer": res.answer,
-                "correct": judge(q, res.answer), "guard_abstained": res.abstained,
+                "correct": judge(q, res.answer, res.errors), "tool_errors": res.errors, "guard_abstained": res.abstained,
                 "guard_rejections": res.rejections, "rejected_numbers": res.rejected, "model_turns": res.steps,
                 "tools_called": res.called,
                 "ungrounded_numbers_shipped": [] if res.abstained else ungrounded(res.answer, q["text"], res.tool_results),
@@ -97,6 +99,8 @@ def main() -> None:
     ap.add_argument("--max-calls", type=int, default=320)
     ap.add_argument("--shard", default="0/1", help="i/N: record only every N-th sampled question")
     ap.add_argument("--per-category", type=int, default=PER_CATEGORY_RUN)
+    ap.add_argument("--variant", default="correct", choices=["correct", "lifo", "strict-as-of"],
+                    help="tool variant; the wrong ones run a smaller question subset, guard on only")
     ap.add_argument("--data", default="data")
     ap.add_argument("--poison", default="data_poison")
     a = ap.parse_args()
@@ -105,7 +109,11 @@ def main() -> None:
     if not (Path(a.poison) / "transactions").exists():
         generate(a.poison, poison=True)
     allq = build(a.data)
-    qs = sample(allq, a.per_category)
+    if a.variant == "correct":
+        qs = sample(allq, a.per_category)
+    else:
+        ref = Reference(a.data)
+        qs = wrong_tool_sample(allq, a.variant, {r["trade_date"] for r in ref.tx})
     if a.record:
         i, n = map(int, a.shard.split("/"))
 
@@ -114,11 +122,18 @@ def main() -> None:
                 specs = await b.specs()
             m = LLMModel(specs, "record", budget=(RESULTS / ".calls", a.max_calls))
             try:
-                await run(a.data, a.poison, qs[i::n], "record", True, m)
+                await run(a.data, a.poison, qs[i::n], "record", True, m, a.variant)
             except BudgetExceeded as e:
                 print("stopped:", e)
             print(f"shard {i}/{n}: {m.calls} real model calls")
         asyncio.run(record())
+        return
+    if a.variant != "correct":
+        rows, _ = asyncio.run(run(a.data, a.poison, qs, "replay", True, None, a.variant))
+        (RESULTS / f"suite_eval_{a.variant}.json").write_text(json.dumps(
+            {"model": MODEL, "variant": a.variant, "sampled_ids": [q["id"] for q in qs],
+             "guard_on": {"metrics": metrics(rows), "rows": rows}}, indent=1) + "\n")
+        print(a.variant, json.dumps({k: v for k, v in metrics(rows).items() if k != "rejected_number_counts"}))
         return
     (RESULTS / "suite_questions.json").write_text(json.dumps(allq, indent=1) + "\n")
     out = {"model": MODEL, "n_generated": len(allq), "per_category_run": a.per_category,

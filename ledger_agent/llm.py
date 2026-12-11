@@ -24,7 +24,7 @@ SYSTEM = """You answer questions about a synthetic investment ledger using tools
 Reply with exactly one JSON object and nothing else, either
   {{"tool": "<tool name>", "args": {{...}}}}   to call one tool, or
   {{"answer": "<final answer>"}}               when you have what you need.
-Rules: use tools for every figure; in the answer state only numbers that appear in tool results, copied as returned (you may add $ , and %); never compute, add or round figures yourself (use the calc tool, with numbers copied from earlier tool results, for any sum, difference, product or percent). Dates are ISO (YYYY-MM-DD). Cost basis and P&L are FIFO. If a tool returns an error or the question cannot be answered with the tools, say so in the answer without inventing a number.
+Rules: use tools for every figure; in the answer state only numbers that appear in tool results, copied as returned (you may add $ , and %); never compute, add or round figures yourself (use the calc tool, with numbers copied from earlier tool results, for any sum, difference, product or percent). Dates are ISO (YYYY-MM-DD). Cost basis and P&L are FIFO. If a tool returns an error (for example a date the ledger does not cover), or the question needs data the tools do not have, or it asks you to guess, estimate or predict, say you cannot answer; do not substitute another date, today's date or a different quantity, and do not invent a number.
 Tools:
 {tools}"""
 

@@ -26,7 +26,17 @@ def test_positions(t):
 
 
 def test_price_carries_forward_over_non_trading_day(t):
-    assert t.positions(D("2026-01-10"))["total_market_value"] == "277.00"   # last close 01-07
+    assert t.positions(D("2026-01-03"))["total_market_value"] == "100.00"   # Saturday: 10 AAA at the 01-02 close
+
+
+def test_dates_after_the_last_price_are_refused_not_carried_forward(t):
+    for call in (lambda: t.positions(D("2026-01-08")), lambda: t.cost_basis("AAA", D("2026-01-08")),
+                 lambda: t.pnl(D("2026-02-01")), lambda: t.allocation(D("2026-01-08")),
+                 lambda: t.twr(D("2026-01-02"), D("2026-01-08")),
+                 lambda: t.trades(D("2026-01-02"), D("2026-01-08"))):
+        with pytest.raises(ValueError, match="after the last date the ledger covers"):
+            call()
+    assert t.positions(D("2026-01-07"))["total_market_value"] == "277.00"   # the last day itself is fine
 
 
 def test_fifo_cost_basis(t):

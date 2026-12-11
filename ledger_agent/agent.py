@@ -44,13 +44,14 @@ class AgentResult:
     steps: int = 0
     rejected: list = field(default_factory=list)  # numbers the guard rejected, one list per rejection
     called: list = field(default_factory=list)    # tool names called, in order (including failed calls)
+    errors: list = field(default_factory=list)    # tool error messages seen
 
 
 async def run_agent(question: str, model, toolbox, guard: bool = True,
                     max_steps: int = 8, max_rejections: int = 2) -> AgentResult:
     msgs: list[dict] = [{"role": "user", "content": question}]
     results: list[dict] = []
-    rejections, rejected, called = 0, [], []
+    rejections, rejected, called, errors = 0, [], [], []
     for step in range(1, max_steps + 1):
         act = model.next(msgs)
         if isinstance(act, ToolCall):
@@ -64,18 +65,19 @@ async def run_agent(question: str, model, toolbox, guard: bool = True,
                 results.append(res)
                 msgs.append({"role": "tool", "id": act.id, "name": act.name, "result": res})
             except ToolError as e:
+                errors.append(str(e))
                 msgs.append({"role": "tool", "id": act.id, "name": act.name, "error": str(e)})
             continue
         bad = ungrounded(act.text, question, results) if guard else []
         if not bad:
-            return AgentResult(act.text, results, rejections, False, step, rejected, called)
+            return AgentResult(act.text, results, rejections, False, step, rejected, called, errors)
         rejections += 1
         rejected.append(bad)
         if rejections > max_rejections:
-            return AgentResult(ABSTAIN, results, rejections, True, step, rejected, called)
+            return AgentResult(ABSTAIN, results, rejections, True, step, rejected, called, errors)
         msgs.append({"role": "guard", "content": f"Rejected: these numbers are not in any tool result: "
                      f"{', '.join(bad)}. Call tools and state only numbers they returned."})
-    return AgentResult(ABSTAIN, results, rejections, True, max_steps, rejected, called)
+    return AgentResult(ABSTAIN, results, rejections, True, max_steps, rejected, called, errors)
 
 
 D = r"(\d{4}-\d{2}-\d{2})"
