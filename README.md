@@ -6,7 +6,7 @@ Accuracy-guarded portfolio Q&A agent over a **synthetic** Delta Lake ledger: det
 
 ## Results at a glance
 
-Real runs on seed 7 (71 trades, 8 synthetic funds, 37 questions), tools called over MCP stdio. **The model in every row is a rule-based scripted policy, not an LLM**; "flaky" adds a seeded fabricated number to ~30% of answers to exercise the guard.
+Real runs on seed 7 (71 trades, 8 synthetic funds, 37 questions), tools called over MCP stdio. The first six rows use a rule-based scripted policy (not an LLM); "flaky" adds a seeded fabricated number to ~30% of answers to exercise the guard. The last two rows use a **real model, `claude-sonnet-5-5`**, driving the same tools and guard.
 
 | Variant | Exact match | Wrong answers shipped | Abstained | Guard rejections | Answers with an ungrounded number shipped |
 |---|---|---|---|---|---|
@@ -16,10 +16,14 @@ Real runs on seed 7 (71 trades, 8 synthetic funds, 37 questions), tools called o
 | fabricating model, guard **on** (recovers after reject) | 37/37 (100%) | 0 | 0 | 8 | 0 |
 | fabricating model, guard **off** | 29/37 (78.4%) | 8 | 0 | 0 | 8 |
 | fabricating model that never recovers, guard on | 29/37 (78.4%) | 0 | 8 | 24 | 0 |
+| **real LLM, guard on** | 37/37 (100%) | 0 | 0 | 3 | 0 |
+| **real LLM, guard off** | 37/37 (100%) | 0 | 0 | 0 | 3 (see below) |
 
 What this shows, and what it does not:
 - The guard stops every fabricated number (8 of 8 caught; 0 shipped) but it checks **grounding, not correctness**. A wrong tool's number is still "in a tool result", so the LIFO and off-by-one variants pass the guard and are caught only by the eval against the independent reference.
-- The 100% baseline is against questions phrased the way the scripted policy parses them. It says the tools agree with the reference; it says nothing about an LLM's accuracy.
+- The scripted 100% baseline is against questions phrased the way the scripted policy parses them. It says the tools agree with the reference; it says nothing about an LLM's accuracy.
+- **Real-LLM rows** (`results/llm_eval.json`): one run, 77 real model calls (37 questions, 2 turns each, plus 3 re-asks after guard rejections), all 37 answers matched the reference. The model never fabricated a number. The 3 guard rejections were all negative realized P&L figures where the model restated the loss as a positive magnitude ("a realized loss of $322.71" after the tool returned -322.71). The guard is sign-sensitive, so it rejected them and the model re-answered with only the tool's figure. Those are the 3 "ungrounded" answers in the guard-off row: correct in meaning, but not literally grounded. So on this model and question set the guard cost three extra calls and caught no wrong number; it has so far only been shown to catch injected fabrications (rows above).
+- The guard-off row replays the same recorded model replies as guard-on, so it is the guard-on run without the re-asks, not a second independent sample.
 
 ## How it works
 
@@ -33,21 +37,23 @@ What this shows, and what it does not:
 
 ```bash
 pip install -e ".[dev]"
-pytest -q && ruff check .                    # 35 tests
+pytest -q && ruff check .                    # 39 tests, no model needed
 python -m ledger_agent.generate --out data   # synthetic Delta tables
-python -m ledger_agent.evals.run             # all variants -> table above + MLflow runs
+python -m ledger_agent.evals.run             # scripted variants -> table above + MLflow runs
+python -m ledger_agent.evals.run_llm         # real-LLM rows, replayed from results/llm_cache.jsonl (no model call)
+python -m ledger_agent.evals.run_llm --record  # re-record with a real model (needs the `claude` CLI signed in)
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # browse runs at http://127.0.0.1:5000
 python -m ledger_agent.mcp_server --data data       # the MCP server on its own (stdio)
 ```
 
 The tracking store is a local SQLite file (`mlflow.db`) because MLflow's plain `./mlruns` file store is in maintenance mode in recent releases.
 
-Optional real-model adapter: `pip install anthropic`, set `ANTHROPIC_API_KEY`, and pass `AnthropicModel(await box.specs())` to `run_agent`. It is **not exercised by tests or CI** and no results from it are reported here.
+**Real model** (`llm.py`): the headless `claude` CLI runs with no tools, no settings and an empty working directory, so it can only emit text. Each turn the model replies with one JSON object, a tool call or a final answer. The harness runs the tool over MCP, feeds the result back, and applies the same numeric guard. Every reply is cached by prompt hash in `results/llm_cache.jsonl`, and tests and CI replay that cache (a cache miss fails, it never calls a model). Budget for the recorded run: 77 calls, no other runs were made. There is also an untested `AnthropicModel` API adapter (`pip install anthropic`, `ANTHROPIC_API_KEY`); no results from it are reported.
 
 ## Limits
 
 - **Synthetic data only.** Random-walk prices, random trades, weekdays as trading days, no holidays. Nothing here reflects a real market or client.
-- **Scripted policy, no LLM in tests or evals.** The "model" is regex rules for fixed question phrasings. No LLM accuracy is claimed. The Anthropic adapter is untested.
+- **Real-LLM result is small.** One model, one run, 37 questions in fixed templates, default sampling (not seeded, so a re-record can differ), tools given as text in the prompt rather than native tool calling. 37/37 is not a general accuracy claim, and tests and CI replay the recording rather than test the model. The other rows use a scripted policy, not an LLM, and the Anthropic API adapter is untested.
 - **Guard limits.** It verifies grounding, not correctness, and rounding to fewer decimals counts as grounded, so a coarse figure (e.g. an integer) can be grounded by a nearby tool value.
 - **Simplified accounting.** No cash, fees, dividends, taxes, splits or wash-sale rules; trades execute at the day's close; time-weighted return uses end-of-day valuations. Not financial advice.
 - **Not Databricks.** Delta tables are written with the open-source `deltalake` package on local disk; nothing was run on Databricks.
