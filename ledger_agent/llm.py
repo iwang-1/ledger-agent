@@ -101,6 +101,7 @@ class LLMModel:
         assert mode in ("replay", "record")
         self.budget = budget
         self.system, self.mode, self.model, self.path = system_prompt(specs), mode, model, Path(cache)
+        self.tools_id = sorted(x["name"] for x in specs)  # keys ignore schema wording, which varies with the mcp version
         self.cache = {}
         if self.path.exists():
             for line in self.path.read_text().splitlines():
@@ -109,7 +110,7 @@ class LLMModel:
         self.calls = 0  # real model calls made in this process
 
     def key(self, user: str) -> str:
-        return hashlib.sha256(json.dumps([self.model, self.system, user]).encode()).hexdigest()
+        return hashlib.sha256(json.dumps([self.model, SYSTEM, self.tools_id, user]).encode()).hexdigest()
 
     def next(self, msgs: list[dict]):
         user = transcript(msgs)
