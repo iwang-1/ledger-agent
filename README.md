@@ -52,7 +52,7 @@ Optional real-model adapter: `pip install anthropic`, set `ANTHROPIC_API_KEY`, a
 - **Simplified accounting.** No cash, fees, dividends, taxes, splits or wash-sale rules; trades execute at the day's close; time-weighted return uses end-of-day valuations. Not financial advice.
 - **Not Databricks.** Delta tables are written with the open-source `deltalake` package on local disk; nothing was run on Databricks.
 - Not deployed, no users. Eval numbers come from one seed and a 37-question set written by the author.
-- **AI-assisted development:** code and tests were written with an AI coding assistant; the test suite and evals were run locally to produce the numbers above.
+- The numbers above come from the test suite and evals run locally.
 
 ## License
 
