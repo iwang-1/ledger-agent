@@ -50,3 +50,28 @@ def test_runs_are_logged_to_mlflow(results, tmp_path):
     assert run.data.metrics["exact_match_accuracy"] == 1.0
     assert run.data.params["tool_transport"] == "MCP stdio"
     assert mlflow.MlflowClient(uri).list_artifacts(run_id)
+
+
+@pytest.mark.parametrize("variant", ["llm-guard-on", "llm-guard-off"])
+def test_llm_replay_matches_committed_results(data_dir, variant):
+    import json
+    from pathlib import Path
+
+    rec = json.loads((Path(__file__).parent.parent / "results" / "llm_eval.json").read_text())[variant]
+    r = asyncio.run(evaluate(str(data_dir), variant))
+    assert r["metrics"] == rec["metrics"] | {"real_model_calls_this_run": 0} and r["rows"] == rec["rows"]
+
+
+def test_llm_replay_cache_miss_raises(tmp_path):
+    from ledger_agent.llm import LLMModel
+    with pytest.raises(KeyError):
+        LLMModel([], "replay", cache=tmp_path / "empty.jsonl").next([{"role": "user", "content": "x"}])
+
+
+def test_llm_reply_parsing():
+    from ledger_agent.agent import Final, ToolCall
+    from ledger_agent.llm import parse
+    c = parse('```json\n{"tool": "twr", "args": {"start": "2025-01-02", "end": "2025-02-03"}}\n```')
+    assert isinstance(c, ToolCall) and c.name == "twr" and c.args["end"] == "2025-02-03"
+    assert parse('{"answer": "ok 5"}') == Final("ok 5")
+    assert parse("no json here") == Final("no json here")

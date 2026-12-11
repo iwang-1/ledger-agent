@@ -11,6 +11,7 @@ import mlflow
 from ..agent import FlakyModel, ScriptedModel, run_agent
 from ..generate import generate
 from ..guard import numbers, ungrounded
+from ..llm import MODEL, LLMModel
 from ..store import Ledger
 from ..toolbox import MCPToolbox
 from .questions import QUESTIONS
@@ -25,23 +26,28 @@ VARIANTS = {
     "flaky-model-guard-off": ("correct", lambda: FlakyModel(ScriptedModel(), 0.3, 0, True), False),
     "flaky-no-recover-guard-on": ("correct", lambda: FlakyModel(ScriptedModel(), 0.3, 0, False), True),
 }
+LLM_VARIANTS = {"llm-guard-on": True, "llm-guard-off": False}  # real model; see run_llm.py
 
 
 def matches(answer: str, expected: Decimal, tol: Decimal) -> bool:
     return any(abs(v - expected) <= tol for _, v, _ in numbers(answer))
 
 
-async def evaluate(data: str, variant: str) -> dict:
-    tools_variant, make_model, guard = VARIANTS[variant]
+async def evaluate(data: str, variant: str, llm_mode: str = "replay") -> dict:
+    llm = variant in LLM_VARIANTS
+    tools_variant, make_model, guard = ("correct", None, LLM_VARIANTS[variant]) if llm else VARIANTS[variant]
     ref, rows = Reference(data), []
     async with MCPToolbox(data, tools_variant) as box:
+        if llm:
+            model = LLMModel(await box.specs(), llm_mode)
+            make_model = lambda: model
         for kind, text, params in QUESTIONS:
             exp, tol = truth(ref, kind, params)
             res = await run_agent(text, make_model(), box, guard=guard)
             ok = (not res.abstained) and matches(res.answer, exp, tol)
             rows.append({"question": text, "kind": kind, "expected": str(exp), "tolerance": str(tol),
                          "answer": res.answer, "correct": ok, "abstained": res.abstained,
-                         "guard_rejections": res.rejections,
+                         "guard_rejections": res.rejections, "model_turns": res.steps,
                          "ungrounded_numbers_shipped": [] if res.abstained else
                          ungrounded(res.answer, text, res.tool_results)})
     n = len(rows)
@@ -53,10 +59,13 @@ async def evaluate(data: str, variant: str) -> dict:
         "abstentions": sum(r["abstained"] for r in rows),
         "guard_rejections": sum(r["guard_rejections"] for r in rows),
         "ungrounded_answers_shipped": sum(bool(r["ungrounded_numbers_shipped"]) for r in rows),
+        "model_turns": sum(r["model_turns"] for r in rows),
     }
+    if llm:
+        metrics["real_model_calls_this_run"] = model.calls
     return {"variant": variant, "metrics": metrics, "rows": rows,
             "params": {"variant": variant, "tools": tools_variant, "guard": guard,
-                       "model": "scripted-policy (no LLM)" + (" + fabrication injector" if "flaky" in variant else ""),
+                       "model": MODEL if llm else "scripted-policy (no LLM)" + (" + fabrication injector" if "flaky" in variant else ""),
                        "tool_transport": "MCP stdio", "ledger_version": Ledger.load(data).version,
                        "tolerance_rules": "money exact to the cent; shares exact; percent +-0.01"}}
 
