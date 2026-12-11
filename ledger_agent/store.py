@@ -1,7 +1,7 @@
 """Delta Lake ledger store: three tables (securities, transactions, prices), local files."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -15,7 +15,7 @@ SCHEMAS = {
                              ("asset_class", pa.string())]),
     "transactions": pa.schema([("txn_id", pa.string()), ("trade_date", pa.date32()),
                                ("ticker", pa.string()), ("side", pa.string()),
-                               ("quantity", DEC), ("price", DEC)]),
+                               ("quantity", DEC), ("price", DEC), ("note", pa.string())]),
     "prices": pa.schema([("date", pa.date32()), ("ticker", pa.string()), ("close", DEC)]),
 }
 
@@ -33,6 +33,7 @@ class Ledger:
     txns: list[dict]                                  # sorted by (trade_date, txn_id)
     prices: dict[str, list[tuple[date, Decimal]]]     # ticker -> sorted (date, close)
     version: int
+    names: dict[str, str] = field(default_factory=dict)  # ticker -> fund name (free text)
 
     @staticmethod
     def load(root: str | Path, version: int | None = None) -> Ledger:
@@ -41,14 +42,14 @@ class Ledger:
         tx = DeltaTable(str(root / "transactions"), version=version)
         txns = sorted(tx.to_pyarrow_table().to_pylist(),
                       key=lambda r: (r["trade_date"], r["txn_id"]))
-        sec = {r["ticker"]: r["asset_class"]
-               for r in DeltaTable(str(root / "securities")).to_pyarrow_table().to_pylist()}
+        rows = DeltaTable(str(root / "securities")).to_pyarrow_table().to_pylist()
+        sec = {r["ticker"]: r["asset_class"] for r in rows}
         prices: dict[str, list] = {t: [] for t in sec}
         for r in DeltaTable(str(root / "prices")).to_pyarrow_table().to_pylist():
             prices[r["ticker"]].append((r["date"], r["close"]))
         for v in prices.values():
             v.sort()
-        return Ledger(sec, txns, prices, tx.version())
+        return Ledger(sec, txns, prices, tx.version(), {r["ticker"]: r["name"] for r in rows})
 
     @staticmethod
     def versions(root: str | Path) -> int:

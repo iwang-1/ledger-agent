@@ -41,6 +41,22 @@ def build_server(tools: Tools) -> FastMCP:
         """Time-weighted return (%) between two ISO dates."""
         return tools.twr(d(start), d(end))
 
+    @mcp.tool()
+    def securities() -> dict:
+        """Every security in the ledger: ticker, fund name and asset class."""
+        return tools.securities()
+
+    @mcp.tool()
+    def trades(start: str, end: str, ticker: str | None = None) -> dict:
+        """Booked trades between two ISO dates (inclusive), optionally for one ticker, with notes."""
+        return tools.trades(d(start), d(end), ticker)
+
+    @mcp.tool()
+    def calc(op: str, a: str | float, b: str | float) -> dict:
+        """Exact decimal arithmetic. op is add, sub, mul, div or pct (a / b * 100). Inputs must be
+        numbers taken from earlier tool results or the question."""
+        return tools.calc(op, str(a), str(b))
+
     return mcp
 
 

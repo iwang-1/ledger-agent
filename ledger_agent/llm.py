@@ -7,6 +7,7 @@ committed JSONL file; mode "replay" (default, used by tests and CI) never calls 
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -23,7 +24,7 @@ SYSTEM = """You answer questions about a synthetic investment ledger using tools
 Reply with exactly one JSON object and nothing else, either
   {{"tool": "<tool name>", "args": {{...}}}}   to call one tool, or
   {{"answer": "<final answer>"}}               when you have what you need.
-Rules: use tools for every figure; in the answer state only numbers that appear in tool results, copied as returned (you may add $ , and %); never compute, add or round figures yourself. Dates are ISO (YYYY-MM-DD). Cost basis and P&L are FIFO. If a tool returns an error or the question cannot be answered with the tools, say so in the answer without inventing a number.
+Rules: use tools for every figure; in the answer state only numbers that appear in tool results, copied as returned (you may add $ , and %); never compute, add or round figures yourself (use the calc tool, with numbers copied from earlier tool results, for any sum, difference, product or percent). Dates are ISO (YYYY-MM-DD). Cost basis and P&L are FIFO. If a tool returns an error or the question cannot be answered with the tools, say so in the answer without inventing a number.
 Tools:
 {tools}"""
 
@@ -76,9 +77,29 @@ def parse(text: str):
     return Final(text.strip())
 
 
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+def spend(counter: Path, cap: int) -> int:
+    """Take one call from a hard budget shared by every process (a flock-ed counter file)."""
+    with open(counter, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        used = int(f.read() or 0)
+        if used >= cap:
+            raise BudgetExceeded(f"call budget of {cap} reached")
+        f.seek(0)
+        f.truncate()
+        f.write(str(used + 1))
+        return used + 1
+
+
 class LLMModel:
-    def __init__(self, specs: list[dict], mode: str = "replay", model: str = MODEL, cache: Path = CACHE):
+    def __init__(self, specs: list[dict], mode: str = "replay", model: str = MODEL, cache: Path = CACHE,
+                 budget: tuple[Path, int] | None = None):
         assert mode in ("replay", "record")
+        self.budget = budget
         self.system, self.mode, self.model, self.path = system_prompt(specs), mode, model, Path(cache)
         self.cache = {}
         if self.path.exists():
@@ -96,8 +117,11 @@ class LLMModel:
         if k not in self.cache:
             if self.mode == "replay":
                 raise KeyError("no recorded model reply for this prompt; re-record with --record")
+            if self.budget:
+                spend(*self.budget)
             self.cache[k] = claude(self.model, self.system, user)
             self.calls += 1
             with self.path.open("a") as f:
+                fcntl.flock(f, fcntl.LOCK_EX)
                 f.write(json.dumps({"key": k, "model": self.model, "prompt": user, "reply": self.cache[k]}) + "\n")
         return parse(self.cache[k])

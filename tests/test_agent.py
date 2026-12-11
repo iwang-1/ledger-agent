@@ -68,3 +68,60 @@ def test_anthropic_adapter_message_conversion_shape():
                       {"role": "tool", "id": "c1", "name": "twr", "result": {"twr_pct": "1.00"}}])
     assert [x["role"] for x in out] == ["user", "assistant", "user"]
     assert out[2]["content"][0]["type"] == "tool_result"
+
+
+def test_calc_inputs_must_come_from_tool_results_or_the_question():
+    from ledger_agent.agent import ToolCall
+
+    class Cheat:
+        def __init__(self):
+            self.n = 0
+
+        def next(self, msgs):
+            self.n += 1
+            if self.n == 1:
+                return ToolCall("calc", {"op": "sub", "a": "500", "b": "3"})   # made-up inputs
+            err = [m for m in msgs if m["role"] == "tool"][-1].get("error", "")
+            return Final("refused: " + err[:40])
+    r = run(Q, Cheat(), box())
+    assert r.tool_results == [] and "calc inputs must come" in r.answer
+
+
+def test_calc_over_grounded_inputs_works_and_its_result_grounds_the_answer():
+    from ledger_agent.agent import ToolCall
+
+    class Diff:
+        def next(self, msgs):
+            done = [m for m in msgs if m["role"] == "tool"]
+            if not done:
+                return ToolCall("positions", {"as_of": "2026-01-07"})
+            if len(done) == 1:
+                return ToolCall("calc", {"op": "sub", "a": done[0]["result"]["total_market_value"], "b": done[0]["result"]["positions"][0]["market_value"]})
+            return Final(f"It rose by {done[1]['result']['result']}.")
+    r = run(Q, Diff(), box())
+    assert "202.00" in r.answer and r.rejections == 0 and r.called == ["positions", "calc"]
+
+
+def test_mental_arithmetic_is_rejected():
+    class Mental:
+        def next(self, msgs):
+            return Final("The value rose by $37.00.") if any(m["role"] == "tool" for m in msgs) else \
+                __import__("ledger_agent.agent", fromlist=["ToolCall"]).ToolCall("positions", {"as_of": "2026-01-07"})
+    r = run(Q, Mental(), box())
+    assert r.abstained and r.rejected[0] == ["$37.00"]
+
+
+def test_new_tools_securities_trades_calc():
+    tb = box()
+    sec = asyncio.run(tb.call("securities", {}))
+    assert [s["ticker"] for s in sec["securities"]] == ["AAA", "BBB"]
+    tr = asyncio.run(tb.call("trades", {"start": "2026-01-05", "end": "2026-01-06", "ticker": "AAA"}))
+    assert tr["count"] == 2 and tr["trades"][1]["side"] == "SELL" and tr["trades"][1]["quantity"] == "15"
+    assert asyncio.run(tb.call("calc", {"op": "pct", "a": "5", "b": "20"}))["result"] == "25.00"
+    assert asyncio.run(tb.call("calc", {"op": "sub", "a": "10.50", "b": "0.25"}))["result"] == "10.25"
+    import pytest
+
+    from ledger_agent.toolbox import ToolError
+    for bad in ({"op": "div", "a": "1", "b": "0"}, {"op": "pow", "a": "1", "b": "2"}, {"op": "add", "a": "x", "b": "2"}):
+        with pytest.raises(ToolError):
+            asyncio.run(tb.call("calc", bad))

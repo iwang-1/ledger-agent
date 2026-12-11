@@ -28,7 +28,7 @@ class LocalToolbox:
                 if k in args:
                     args[k] = date.fromisoformat(args[k])
             return getattr(self.tools, name)(**args)
-        except (ValueError, TypeError, AttributeError) as e:
+        except (ValueError, TypeError, AttributeError, ArithmeticError) as e:
             raise ToolError(str(e)) from e
 
     async def specs(self) -> list[dict]:
@@ -58,7 +58,10 @@ class MCPToolbox:
         text = "".join(c.text for c in res.content if getattr(c, "type", "") == "text")
         if res.isError:
             raise ToolError(text)
-        return json.loads(text)
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError as e:
+            raise ToolError(f"tool returned malformed output: {text[:80]!r}") from e
 
     async def specs(self) -> list[dict]:
         return [{"name": t.name, "description": t.description, "input_schema": t.inputSchema}

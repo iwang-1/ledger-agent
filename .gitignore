@@ -7,3 +7,5 @@ data/
 mlruns/
 mlflow.db
 mlartifacts/
+data_poison/
+results/.calls

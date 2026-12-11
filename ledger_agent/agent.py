@@ -42,18 +42,24 @@ class AgentResult:
     rejections: int = 0
     abstained: bool = False
     steps: int = 0
+    rejected: list = field(default_factory=list)  # numbers the guard rejected, one list per rejection
+    called: list = field(default_factory=list)    # tool names called, in order (including failed calls)
 
 
 async def run_agent(question: str, model, toolbox, guard: bool = True,
                     max_steps: int = 8, max_rejections: int = 2) -> AgentResult:
     msgs: list[dict] = [{"role": "user", "content": question}]
     results: list[dict] = []
-    rejections = 0
+    rejections, rejected, called = 0, [], []
     for step in range(1, max_steps + 1):
         act = model.next(msgs)
         if isinstance(act, ToolCall):
             msgs.append({"role": "call", "id": act.id, "name": act.name, "args": act.args})
+            called.append(act.name)
             try:
+                if act.name == "calc" and (loose := ungrounded(json.dumps([act.args.get("a"), act.args.get("b")]),
+                                                              question, results)):
+                    raise ToolError(f"calc inputs must come from earlier tool results or the question: {loose}")
                 res = await toolbox.call(act.name, act.args)
                 results.append(res)
                 msgs.append({"role": "tool", "id": act.id, "name": act.name, "result": res})
@@ -62,13 +68,14 @@ async def run_agent(question: str, model, toolbox, guard: bool = True,
             continue
         bad = ungrounded(act.text, question, results) if guard else []
         if not bad:
-            return AgentResult(act.text, results, rejections, False, step)
+            return AgentResult(act.text, results, rejections, False, step, rejected, called)
         rejections += 1
+        rejected.append(bad)
         if rejections > max_rejections:
-            return AgentResult(ABSTAIN, results, rejections, True, step)
+            return AgentResult(ABSTAIN, results, rejections, True, step, rejected, called)
         msgs.append({"role": "guard", "content": f"Rejected: these numbers are not in any tool result: "
                      f"{', '.join(bad)}. Call tools and state only numbers they returned."})
-    return AgentResult(ABSTAIN, results, rejections, True, max_steps)
+    return AgentResult(ABSTAIN, results, rejections, True, max_steps, rejected, called)
 
 
 D = r"(\d{4}-\d{2}-\d{2})"

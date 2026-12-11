@@ -134,6 +134,38 @@ class Tools:
                     "twr_pct": q((growth - 1) * 100)}
 
 
+    def securities(self) -> dict:
+        return {"securities": [{"ticker": t, "name": self.ledger.names.get(t, ""), "asset_class": c}
+                               for t, c in sorted(self.ledger.securities.items())]}
+
+    def trades(self, start: date, end: date, ticker: str | None = None) -> dict:
+        """Booked trades with start <= trade_date <= end, oldest first, with the free-text note."""
+        if ticker:
+            self._check_ticker(ticker)
+        rows = [{"txn_id": r["txn_id"], "trade_date": r["trade_date"].isoformat(), "ticker": r["ticker"],
+                 "side": r["side"], "quantity": q(r["quantity"], Decimal(1)), "price": q(r["price"]),
+                 "note": r.get("note")}
+                for r in self.ledger.txns
+                if start <= r["trade_date"] <= end and (not ticker or r["ticker"] == ticker)]
+        return {"start": start.isoformat(), "end": end.isoformat(), "ticker": ticker, "count": len(rows),
+                "trades": rows}
+
+    def calc(self, op: str, a: str, b: str) -> dict:
+        """Exact decimal arithmetic so the model never does maths itself. pct = a / b * 100."""
+        try:
+            x, y = Decimal(str(a)), Decimal(str(b))
+        except ArithmeticError as e:
+            raise ValueError(f"not a number: {a!r} or {b!r}") from e
+        if op in ("div", "pct") and y == 0:
+            raise ValueError("division by zero")
+        res = {"add": lambda: x + y, "sub": lambda: x - y, "mul": lambda: (x * y).quantize(CENT, ROUND_HALF_UP),
+               "div": lambda: (x / y).quantize(PCT, ROUND_HALF_UP),
+               "pct": lambda: (x / y * 100).quantize(CENT, ROUND_HALF_UP)}.get(op)
+        if res is None:
+            raise ValueError(f"unknown op {op!r}; use add, sub, mul, div or pct")
+        return {"op": op, "a": str(x), "b": str(y), "result": str(res())}
+
+
 class LifoTools(Tools):
     """DELIBERATELY WRONG: consumes the newest lot first. For tests/evals only."""
     def _lot_index(self, lots):
@@ -146,4 +178,4 @@ class StrictAsOfTools(Tools):
         return trade_date < as_of
 
 
-TOOL_NAMES = ["positions", "cost_basis", "pnl", "allocation", "twr"]
+TOOL_NAMES = ["positions", "cost_basis", "pnl", "allocation", "twr", "securities", "trades", "calc"]

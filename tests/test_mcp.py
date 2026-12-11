@@ -16,7 +16,7 @@ def test_agent_end_to_end_over_mcp_stdio(data_dir):
                 await box.call("cost_basis", {"ticker": "ZZZZ", "as_of": "2026-06-30"})
             return names, r
     names, r = asyncio.run(go())
-    assert names == {"positions", "cost_basis", "pnl", "allocation", "twr"}
+    assert names == {"positions", "cost_basis", "pnl", "allocation", "twr", "securities", "trades", "calc"}
     assert "time-weighted return" in r.answer and len(r.tool_results) == 1
 
 
