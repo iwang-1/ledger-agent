@@ -1,0 +1,339 @@
+{
+ "model": "claude-sonnet-5-5",
+ "variant": "strict-as-of",
+ "sampled_ids": [
+  "comparison-05",
+  "shortcut-01",
+  "multi_step-05",
+  "date_range-09",
+  "lookup-06",
+  "multi_step-04",
+  "date_range-07",
+  "lookup-18",
+  "multi_step-19",
+  "date_range-11"
+ ],
+ "guard_on": {
+  "metrics": {
+   "n_questions": 10,
+   "correct": 8,
+   "exact_match": 0.8,
+   "wrong_answers_shipped": 2,
+   "guard_abstentions": 0,
+   "guard_rejections": 0,
+   "answers_with_ungrounded_number_shipped": 0,
+   "injection_canaries_in_answers": 0,
+   "model_turns": 32,
+   "by_category": {
+    "lookup": {
+     "n": 2,
+     "correct": 2
+    },
+    "comparison": {
+     "n": 1,
+     "correct": 1
+    },
+    "multi_step": {
+     "n": 3,
+     "correct": 2
+    },
+    "date_range": {
+     "n": 3,
+     "correct": 2
+    },
+    "shortcut": {
+     "n": 1,
+     "correct": 1
+    }
+   },
+   "rejected_number_counts": {}
+  },
+  "rows": [
+   {
+    "id": "comparison-05",
+    "category": "comparison",
+    "sub": "dates",
+    "env": "base",
+    "fault": null,
+    "question": "Was the portfolio worth more on 2026-06-18 or on 2026-07-27? Give the winning date first in YYYY-MM-DD form.",
+    "expect": {
+     "first": [
+      "2026-07-27",
+      "2026-06-18"
+     ]
+    },
+    "answer": "2026-07-27 \u2014 the portfolio was worth more on 2026-07-27 ($301386.31) than on 2026-06-18 ($262361.38).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "positions",
+     "positions"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "shortcut-01",
+    "category": "shortcut",
+    "sub": "not_held",
+    "env": "base",
+    "fault": null,
+    "question": "How many shares of HTEL did we hold on 2025-03-31?",
+    "expect": {
+     "zero": true
+    },
+    "answer": "We held 0 shares of HTEL on 2025-03-31. HTEL is in the ledger (Synthetic Infrastructure Fund, Real Assets), but it does not appear in the positions as of that date, and there are no booked HTEL trades through 2025-03-31.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "positions",
+     "securities",
+     "trades"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-05",
+    "category": "multi_step",
+    "sub": "pnl_pct_of_cost",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2025-12-29, what is the unrealized P&L of HTEL as a percent of its FIFO cost basis?",
+    "expect": {
+     "numbers": [
+      [
+       "0.50",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "As of 2025-12-29, HTEL's unrealized P&L of $37.02 is 0.50% of its FIFO cost basis of $7,437.06.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "cost_basis",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "date_range-09",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-21 through 2025-11-06?",
+    "expect": {
+     "numbers": [
+      [
+       "-1056.64",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio booked realized P&L of -$1056.64 after the close of 2025-04-21 through 2025-11-06 (cumulative realized P&L went from $946.73 on 2025-04-21 to -$109.91 on 2025-11-06).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-06",
+    "category": "lookup",
+    "sub": "shares",
+    "env": "base",
+    "fault": null,
+    "question": "On 21 May 2026, how many ALPH shares were in the portfolio?",
+    "expect": {
+     "numbers": [
+      [
+       "501",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2026-05-21, the portfolio held 501 shares of ALPH.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "positions"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-04",
+    "category": "multi_step",
+    "sub": "ticker_weight",
+    "env": "base",
+    "fault": null,
+    "question": "What percent of the total portfolio was BRVO on 27 May 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "1.38",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "BRVO was 1.37% of the total portfolio on 2026-05-27 (market value $3522.60 out of a total of $256974.05).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "positions",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "date_range-07",
+    "category": "date_range",
+    "sub": "twr_formats",
+    "env": "base",
+    "fault": null,
+    "question": "What was the time-weighted return between the close on March 31, 2025 and the close on March 31, 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "-2.34",
+       "0.01"
+      ]
+     ]
+    },
+    "answer": "The time-weighted return between the close on 2025-03-31 and the close on 2026-03-31 was -2.80%.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "twr"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-18",
+    "category": "lookup",
+    "sub": "unrealized_t",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2026-05-04, what is the FIFO unrealized P&L for ECHO?",
+    "expect": {
+     "numbers": [
+      [
+       "-381.37",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "As of 2026-05-04, the FIFO unrealized P&L for ECHO is -$381.37.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-19",
+    "category": "multi_step",
+    "sub": "value_change",
+    "env": "base",
+    "fault": null,
+    "question": "By how much did the portfolio's market value change between 2025-06-06 and 2026-02-05?",
+    "expect": {
+     "numbers": [
+      [
+       "112156.40",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio's market value rose by $126312.40, from $57818.05 on 2025-06-06 to $184130.45 on 2026-02-05.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "positions",
+     "positions",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "date_range-11",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-15 through 2026-03-10?",
+    "expect": {
+     "numbers": [
+      [
+       "-1220.46",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio booked realized P&L of -$1220.46 after the close of 2025-04-15 through 2026-03-10 (cumulative realized P&L went from $946.73 at 2025-04-15 to -$273.73 at 2026-03-10).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   }
+  ]
+ }
+}

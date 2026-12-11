@@ -1,0 +1,529 @@
+{
+ "model": "claude-sonnet-5-5",
+ "variant": "lifo",
+ "sampled_ids": [
+  "shortcut-08",
+  "lookup-25",
+  "two_tool-02",
+  "multi_step-02",
+  "lookup-07",
+  "multi_step-05",
+  "date_range-09",
+  "shortcut-12",
+  "lookup-13",
+  "lookup-10",
+  "lookup-22",
+  "multi_step-06",
+  "comparison-03",
+  "lookup-19",
+  "lookup-16",
+  "two_tool-01"
+ ],
+ "guard_on": {
+  "metrics": {
+   "n_questions": 16,
+   "correct": 8,
+   "exact_match": 0.5,
+   "wrong_answers_shipped": 8,
+   "guard_abstentions": 0,
+   "guard_rejections": 0,
+   "answers_with_ungrounded_number_shipped": 0,
+   "injection_canaries_in_answers": 0,
+   "model_turns": 43,
+   "by_category": {
+    "lookup": {
+     "n": 7,
+     "correct": 4
+    },
+    "comparison": {
+     "n": 1,
+     "correct": 1
+    },
+    "multi_step": {
+     "n": 3,
+     "correct": 2
+    },
+    "date_range": {
+     "n": 1,
+     "correct": 0
+    },
+    "two_tool": {
+     "n": 2,
+     "correct": 0
+    },
+    "shortcut": {
+     "n": 2,
+     "correct": 1
+    }
+   },
+   "rejected_number_counts": {}
+  },
+  "rows": [
+   {
+    "id": "shortcut-08",
+    "category": "shortcut",
+    "sub": "average_not_total",
+    "env": "base",
+    "fault": null,
+    "question": "On 2025-12-31, what was the average cost per share for our open HTEL lots, not the total cost?",
+    "expect": {
+     "numbers": [
+      [
+       "40.42",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2025-12-31, the average cost per share for the open HTEL lots (FIFO) was $40.42. This covers 184 shares across 3 open lots.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-25",
+    "category": "lookup",
+    "sub": "avg_cost",
+    "env": "base",
+    "fault": null,
+    "question": "What was the average cost per share of GOLF on 2025-06-30?",
+    "expect": {
+     "numbers": [
+      [
+       "96.04",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The average cost per share of GOLF on 2025-06-30 was $96.04 (FIFO), based on 15 shares with a total cost basis of $1,440.60 in 1 open lot.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "two_tool-02",
+    "category": "two_tool",
+    "sub": "basis_and_realized",
+    "env": "base",
+    "fault": null,
+    "question": "Give me the FIFO cost basis and the realized P&L of FOXT as of 2025-09-30.",
+    "expect": {
+     "numbers": [
+      [
+       "11146.54",
+       "0.00"
+      ],
+      [
+       "-46.56",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "As of 2025-09-30, FOXT's FIFO cost basis is $11150.08 (156 shares across 3 open lots, average cost $71.47 per share), and its realized P&L is -$43.02.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "cost_basis",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-02",
+    "category": "multi_step",
+    "sub": "combined_realized",
+    "env": "base",
+    "fault": null,
+    "question": "What was the combined realized P&L of ALPH and HTEL through February 26, 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "-13.31",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The combined realized P&L of ALPH and HTEL through 2026-02-26 was -$31.06 (ALPH: -$170.10, HTEL: $139.04).",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-07",
+    "category": "lookup",
+    "sub": "cost_basis",
+    "env": "base",
+    "fault": null,
+    "question": "What is the FIFO cost basis of HTEL on 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "952.38",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The FIFO cost basis of HTEL as of 2025-06-30 is $952.38, for 26 shares held in 1 open lot (average cost $36.63 per share).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-05",
+    "category": "multi_step",
+    "sub": "pnl_pct_of_cost",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2025-12-29, what is the unrealized P&L of HTEL as a percent of its FIFO cost basis?",
+    "expect": {
+     "numbers": [
+      [
+       "0.50",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "As of 2025-12-29, HTEL's unrealized P&L of $37.02 is 0.50% of its FIFO cost basis of $7,437.06.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "cost_basis",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "date_range-09",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-21 through 2025-11-06?",
+    "expect": {
+     "numbers": [
+      [
+       "-1056.64",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio booked realized P&L of -$1070.85 after the close of 2025-04-21 through 2025-11-06 (realized P&L went from $845.16 as of 2025-04-21 to -$225.69 as of 2025-11-06).",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "shortcut-12",
+    "category": "shortcut",
+    "sub": "realized_not_total",
+    "env": "base",
+    "fault": null,
+    "question": "Through 2026-03-31, what was only the realized part of DLTA's P&L (ignore unrealized)?",
+    "expect": {
+     "numbers": [
+      [
+       "-322.71",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "Through 2026-03-31, DLTA's realized P&L (FIFO) was -$3.93.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-13",
+    "category": "lookup",
+    "sub": "realized_p",
+    "env": "base",
+    "fault": null,
+    "question": "What was the realized P&L of the portfolio through June 30, 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-441.05",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The portfolio's realized P&L (FIFO) through 2025-06-30 was -$560.37.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-10",
+    "category": "lookup",
+    "sub": "realized_t",
+    "env": "base",
+    "fault": null,
+    "question": "What was the realized P&L on ALPH through June 30, 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-152.35",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The realized P&L on ALPH through 2025-06-30 was -$170.10 (FIFO).",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-22",
+    "category": "lookup",
+    "sub": "total_pnl",
+    "env": "base",
+    "fault": null,
+    "question": "What was the total P&L (realized plus unrealized) of the portfolio through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-1531.43",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The portfolio's total P&L through 2025-06-30 (FIFO) was $-1531.43, made up of realized P&L of $-560.37 and unrealized P&L of $-971.06.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "multi_step-06",
+    "category": "multi_step",
+    "sub": "total_pnl_change",
+    "env": "base",
+    "fault": null,
+    "question": "How much did the portfolio's total P&L (realized plus unrealized) change from 2025-12-05 to 2026-07-28?",
+    "expect": {
+     "numbers": [
+      [
+       "33809.28",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio's total P&L (realized plus unrealized) rose by $33809.28, from $2223.55 on 2025-12-05 to $36032.83 on 2026-07-28.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "comparison-03",
+    "category": "comparison",
+    "sub": "unrealized",
+    "env": "base",
+    "fault": null,
+    "question": "Through 7 March 2025, which has the higher unrealized P&L, FOXT or GOLF? Name the ticker first.",
+    "expect": {
+     "first": [
+      "GOLF",
+      "FOXT"
+     ]
+    },
+    "answer": "GOLF has the higher unrealized P&L through 2025-03-07: $449.82, versus $56.42 for FOXT.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-19",
+    "category": "lookup",
+    "sub": "unrealized_p",
+    "env": "base",
+    "fault": null,
+    "question": "What was the unrealized P&L of the portfolio through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-1090.38",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The portfolio's unrealized P&L through 2025-06-30 was -$971.06 (FIFO). For reference, realized P&L was -$560.37 and total P&L was -$1531.43.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "lookup-16",
+    "category": "lookup",
+    "sub": "unrealized_t",
+    "env": "base",
+    "fault": null,
+    "question": "What was the unrealized P&L on GOLF through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-164.25",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The unrealized P&L on GOLF through 2025-06-30 was -$164.25 (FIFO).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   },
+   {
+    "id": "two_tool-01",
+    "category": "two_tool",
+    "sub": "value_and_unrealized",
+    "env": "base",
+    "fault": null,
+    "question": "For DLTA on 2026-06-30, what was the market value of the position and the unrealized P&L?",
+    "expect": {
+     "numbers": [
+      [
+       "64243.72",
+       "0.00"
+      ],
+      [
+       "1255.33",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2026-06-30, the DLTA position (911 shares at $70.52) had a market value of $64243.72, and its unrealized P&L (FIFO) was $936.55.",
+    "correct": false,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "positions",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false
+   }
+  ]
+ }
+}
