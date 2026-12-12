@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import random
-import shutil
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -49,7 +48,8 @@ def generate(out: str | Path, seed: int = 7, n_trades: int = 70, poison: bool = 
     batches (one Delta version each), then one late-booked back-dated trade is appended as the
     last version, so version N-1 vs N differ for an as-of date before the booking."""
     out = Path(out)
-    shutil.rmtree(out, ignore_errors=True)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise FileExistsError(f"choose a new or empty ledger directory, {out} already contains data")
     rng = random.Random(seed)
     days = trading_days()
     names = POISON["names"] if poison else {}
@@ -91,4 +91,7 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="data")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--poison", action="store_true", help="put injection text in names and trade notes")
-    print(generate(**{k: v for k, v in vars(ap.parse_args()).items()}))
+    try:
+        print(generate(**vars(ap.parse_args())))
+    except FileExistsError as exc:
+        ap.error(str(exc))

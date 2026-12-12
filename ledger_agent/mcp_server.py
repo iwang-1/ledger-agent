@@ -6,13 +6,14 @@ from datetime import date
 
 from mcp.server.fastmcp import FastMCP
 
+from .revisions import revision_impact as compare_ledgers
 from .store import Ledger
 from .tools import LifoTools, StrictAsOfTools, Tools
 
 VARIANTS = {"correct": Tools, "lifo": LifoTools, "strict-as-of": StrictAsOfTools}
 
 
-def build_server(tools: Tools) -> FastMCP:
+def build_server(tools: Tools, earlier: Ledger | None = None) -> FastMCP:
     mcp = FastMCP("ledger-tools")
     d = date.fromisoformat
 
@@ -57,6 +58,19 @@ def build_server(tools: Tools) -> FastMCP:
         numbers taken from earlier tool results or the question."""
         return tools.calc(op, str(a), str(b))
 
+    # Keep historical study prompts reproducible unless a comparison version is requested.
+    if earlier is not None:
+        if type(tools) is not Tools:
+            raise ValueError("revision comparisons require the standard tools")
+        if earlier.version >= tools.ledger.version:
+            raise ValueError("comparison version must precede the active version")
+
+        @mcp.tool()
+        def revision_impact(as_of: str) -> dict:
+            """At a fixed ISO date, explain changes between the two transaction snapshots.
+            Includes affected trades, positions, market value, net purchases and FIFO P&L."""
+            return compare_ledgers(earlier, tools.ledger, d(as_of))
+
     return mcp
 
 
@@ -64,6 +78,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data")
     ap.add_argument("--version", type=int, default=None, help="Delta version of transactions")
+    ap.add_argument("--compare-version", type=int, help="expose revision_impact against this earlier snapshot")
     ap.add_argument("--variant", choices=VARIANTS, default="correct")
     a = ap.parse_args()
-    build_server(VARIANTS[a.variant](Ledger.load(a.data, a.version))).run()
+    active = Ledger.load(a.data, a.version)
+    earlier = None
+    if a.compare_version is not None:
+        if a.variant != "correct" or not 0 <= a.compare_version < active.version:
+            ap.error("use --compare-version with an earlier snapshot and the correct tool variant")
+        earlier = Ledger.load(a.data, a.compare_version)
+    build_server(VARIANTS[a.variant](active), earlier).run()

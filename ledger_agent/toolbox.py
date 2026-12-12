@@ -37,10 +37,13 @@ class LocalToolbox:
 
 class MCPToolbox:
     """Spawns `python -m ledger_agent.mcp_server` and talks MCP over stdio."""
-    def __init__(self, data: str, variant: str = "correct", version: int | None = None):
+    def __init__(self, data: str, variant: str = "correct", version: int | None = None,
+                 compare_version: int | None = None):
         argv = ["-m", "ledger_agent.mcp_server", "--data", str(data), "--variant", variant]
         if version is not None:
             argv += ["--version", str(version)]
+        if compare_version is not None:
+            argv += ["--compare-version", str(compare_version)]
         self.params = StdioServerParameters(command=sys.executable, args=argv)
         self._stack = AsyncExitStack()
 

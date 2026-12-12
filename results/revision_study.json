@@ -1,0 +1,51 @@
+{
+  "seed": 7,
+  "versions": 8,
+  "trading_days": 455,
+  "comparisons": 3185,
+  "values_checked": 57330,
+  "pairs": [
+    {
+      "from_version": 0,
+      "to_version": 1,
+      "first_changed_date": "2025-04-01",
+      "days_with_changes": 392
+    },
+    {
+      "from_version": 1,
+      "to_version": 2,
+      "first_changed_date": "2025-07-16",
+      "days_with_changes": 316
+    },
+    {
+      "from_version": 2,
+      "to_version": 3,
+      "first_changed_date": "2025-10-02",
+      "days_with_changes": 260
+    },
+    {
+      "from_version": 3,
+      "to_version": 4,
+      "first_changed_date": "2026-01-01",
+      "days_with_changes": 195
+    },
+    {
+      "from_version": 4,
+      "to_version": 5,
+      "first_changed_date": "2026-04-10",
+      "days_with_changes": 124
+    },
+    {
+      "from_version": 5,
+      "to_version": 6,
+      "first_changed_date": "2026-07-03",
+      "days_with_changes": 64
+    },
+    {
+      "from_version": 6,
+      "to_version": 7,
+      "first_changed_date": "2025-03-14",
+      "days_with_changes": 404
+    }
+  ]
+}

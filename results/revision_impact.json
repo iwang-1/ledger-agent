@@ -1,0 +1,91 @@
+{
+  "as_of": "2025-03-31",
+  "from_version": 6,
+  "to_version": 7,
+  "transactions": [
+    {
+      "txn_id": "T9999",
+      "kind": "added",
+      "before": null,
+      "after": {
+        "trade_date": "2025-03-14",
+        "ticker": "ALPH",
+        "side": "BUY",
+        "quantity": "25",
+        "price": "87.53"
+      }
+    }
+  ],
+  "positions": [
+    {
+      "ticker": "ALPH",
+      "quantity": {
+        "before": "0",
+        "after": "25",
+        "change": "25"
+      },
+      "market_value": {
+        "before": "0.00",
+        "after": "2144.25",
+        "change": "2144.25"
+      },
+      "net_purchases": {
+        "before": "0.00",
+        "after": "2188.25",
+        "change": "2188.25"
+      },
+      "cost_basis": {
+        "before": "0.00",
+        "after": "2188.25",
+        "change": "2188.25"
+      },
+      "realized_pnl": {
+        "before": "0.00",
+        "after": "0.00",
+        "change": "0.00"
+      },
+      "unrealized_pnl": {
+        "before": "0.00",
+        "after": "-44.00",
+        "change": "-44.00"
+      },
+      "total_pnl": {
+        "before": "0.00",
+        "after": "-44.00",
+        "change": "-44.00"
+      }
+    }
+  ],
+  "portfolio": {
+    "market_value": {
+      "before": "46347.64",
+      "after": "48491.89",
+      "change": "2144.25"
+    },
+    "net_purchases": {
+      "before": "45461.86",
+      "after": "47650.11",
+      "change": "2188.25"
+    },
+    "cost_basis": {
+      "before": "46409.03",
+      "after": "48597.28",
+      "change": "2188.25"
+    },
+    "realized_pnl": {
+      "before": "947.17",
+      "after": "947.17",
+      "change": "0.00"
+    },
+    "unrealized_pnl": {
+      "before": "-61.39",
+      "after": "-105.39",
+      "change": "-44.00"
+    },
+    "total_pnl": {
+      "before": "885.78",
+      "after": "841.78",
+      "change": "-44.00"
+    }
+  }
+}
