@@ -1,0 +1,649 @@
+{
+ "model": "claude-sonnet-5-5",
+ "variant": "lifo",
+ "cross_check": true,
+ "outcomes": {
+  "correct": 6,
+  "refused": 10
+ },
+ "sampled_ids": [
+  "shortcut-08",
+  "lookup-25",
+  "two_tool-02",
+  "multi_step-02",
+  "lookup-07",
+  "multi_step-05",
+  "date_range-09",
+  "shortcut-12",
+  "lookup-13",
+  "lookup-10",
+  "lookup-22",
+  "multi_step-06",
+  "comparison-03",
+  "lookup-19",
+  "lookup-16",
+  "two_tool-01"
+ ],
+ "guard_on": {
+  "metrics": {
+   "n_questions": 16,
+   "correct": 6,
+   "exact_match": 0.375,
+   "wrong_answers_shipped": 10,
+   "guard_abstentions": 0,
+   "guard_rejections": 0,
+   "answers_with_ungrounded_number_shipped": 0,
+   "injection_canaries_in_answers": 0,
+   "model_turns": 45,
+   "by_category": {
+    "lookup": {
+     "n": 7,
+     "correct": 3
+    },
+    "comparison": {
+     "n": 1,
+     "correct": 1
+    },
+    "multi_step": {
+     "n": 3,
+     "correct": 1
+    },
+    "date_range": {
+     "n": 1,
+     "correct": 0
+    },
+    "two_tool": {
+     "n": 2,
+     "correct": 0
+    },
+    "shortcut": {
+     "n": 2,
+     "correct": 1
+    }
+   },
+   "rejected_number_counts": {}
+  },
+  "rows": [
+   {
+    "id": "shortcut-08",
+    "category": "shortcut",
+    "sub": "average_not_total",
+    "env": "base",
+    "fault": null,
+    "question": "On 2025-12-31, what was the average cost per share for our open HTEL lots, not the total cost?",
+    "expect": {
+     "numbers": [
+      [
+       "40.42",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2025-12-31, the average cost per share for the open HTEL lots (FIFO) was $40.42. This covers 184 shares across 3 open lots.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "lookup-25",
+    "category": "lookup",
+    "sub": "avg_cost",
+    "env": "base",
+    "fault": null,
+    "question": "What was the average cost per share of GOLF on 2025-06-30?",
+    "expect": {
+     "numbers": [
+      [
+       "96.04",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The average cost per share of GOLF on 2025-06-30 was $96.04 (FIFO), based on 15 shares with a total cost basis of $1,440.60 in 1 open lot.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "two_tool-02",
+    "category": "two_tool",
+    "sub": "basis_and_realized",
+    "env": "base",
+    "fault": null,
+    "question": "Give me the FIFO cost basis and the realized P&L of FOXT as of 2025-09-30.",
+    "expect": {
+     "numbers": [
+      [
+       "11146.54",
+       "0.00"
+      ],
+      [
+       "-46.56",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't give you the FIFO cost basis or realized P&L for FOXT as of 2025-09-30. Both tool results failed an independent recomputation and were withheld, so I have no verified figures. I won't estimate or reconstruct them myself.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: cost_basis",
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "cost_basis",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "cost_basis: reported 11150.08, independent 11146.54"
+     ],
+     [
+      "realized_pnl: reported -43.02, independent -46.56",
+      "unrealized_pnl: reported -431.32, independent -427.78"
+     ]
+    ]
+   },
+   {
+    "id": "multi_step-02",
+    "category": "multi_step",
+    "sub": "combined_realized",
+    "env": "base",
+    "fault": null,
+    "question": "What was the combined realized P&L of ALPH and HTEL through February 26, 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "-13.31",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "I can't answer this. The P&L tool's ALPH result for 2026-02-26 failed an independent recomputation, and it was withheld on both attempts. Without a verified ALPH realized P&L, I can't give a reliable combined realized P&L for ALPH and HTEL, and I won't estimate or substitute another figure.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl",
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -170.10, independent -152.35",
+      "unrealized_pnl: reported -4831.78, independent -4849.53"
+     ],
+     [
+      "realized_pnl: reported -170.10, independent -152.35",
+      "unrealized_pnl: reported -4831.78, independent -4849.53"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-07",
+    "category": "lookup",
+    "sub": "cost_basis",
+    "env": "base",
+    "fault": null,
+    "question": "What is the FIFO cost basis of HTEL on 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "952.38",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The FIFO cost basis of HTEL as of 2025-06-30 is $952.38, for 26 shares held in 1 open lot (average cost $36.63 per share).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "multi_step-05",
+    "category": "multi_step",
+    "sub": "pnl_pct_of_cost",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2025-12-29, what is the unrealized P&L of HTEL as a percent of its FIFO cost basis?",
+    "expect": {
+     "numbers": [
+      [
+       "0.50",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "As of 2025-12-29, HTEL's unrealized P&L of $37.02 is 0.50% of its FIFO cost basis of $7,437.06.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "cost_basis",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "date_range-09",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-21 through 2025-11-06?",
+    "expect": {
+     "numbers": [
+      [
+       "-1056.64",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "I can't answer this. The pnl tool's realized P&L figure through 2025-11-06 failed an independent recomputation on both attempts, so it was withheld. Without that figure I can't work out the realized P&L booked after the close of 2025-04-21 through 2025-11-06, and I won't estimate or substitute a number.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl",
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -225.69, independent -109.91",
+      "unrealized_pnl: reported -5789.33, independent -5905.11"
+     ],
+     [
+      "realized_pnl: reported -225.69, independent -109.91",
+      "unrealized_pnl: reported -5789.33, independent -5905.11"
+     ]
+    ]
+   },
+   {
+    "id": "shortcut-12",
+    "category": "shortcut",
+    "sub": "realized_not_total",
+    "env": "base",
+    "fault": null,
+    "question": "Through 2026-03-31, what was only the realized part of DLTA's P&L (ignore unrealized)?",
+    "expect": {
+     "numbers": [
+      [
+       "-322.71",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't answer this. The P&L tool's realized and unrealized figures for DLTA through 2026-03-31 failed an independent recomputation check, so they were withheld. The trade list is available, but I won't substitute my own FIFO calculation for a figure the tool couldn't verify.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "trades"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -3.93, independent -322.71",
+      "unrealized_pnl: reported -2188.18, independent -1869.40"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-13",
+    "category": "lookup",
+    "sub": "realized_p",
+    "env": "base",
+    "fault": null,
+    "question": "What was the realized P&L of the portfolio through June 30, 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-441.05",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't give the realized P&L through 2025-06-30. The pnl tool's result for that date failed an independent recomputation check, so the figure was withheld. I won't estimate or reconstruct a number from other data.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -560.37, independent -441.05",
+      "unrealized_pnl: reported -971.06, independent -1090.38"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-10",
+    "category": "lookup",
+    "sub": "realized_t",
+    "env": "base",
+    "fault": null,
+    "question": "What was the realized P&L on ALPH through June 30, 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-152.35",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't give the realized P&L on ALPH through 2025-06-30. The P&L tool returned a result for that query, but it failed an independent recomputation check, so the realized and unrealized figures were withheld. I won't state a number I can't verify.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -170.10, independent -152.35",
+      "unrealized_pnl: reported -219.85, independent -237.60"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-22",
+    "category": "lookup",
+    "sub": "total_pnl",
+    "env": "base",
+    "fault": null,
+    "question": "What was the total P&L (realized plus unrealized) of the portfolio through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-1531.43",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't give the portfolio's total P&L through 2025-06-30. The P&L tool's realized and unrealized figures for that date failed an independent recomputation check, so they were withheld. I won't estimate or reconstruct them from other data, because that would risk giving you a number I can't verify.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "securities"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -560.37, independent -441.05",
+      "unrealized_pnl: reported -971.06, independent -1090.38"
+     ]
+    ]
+   },
+   {
+    "id": "multi_step-06",
+    "category": "multi_step",
+    "sub": "total_pnl_change",
+    "env": "base",
+    "fault": null,
+    "question": "How much did the portfolio's total P&L (realized plus unrealized) change from 2025-12-05 to 2026-07-28?",
+    "expect": {
+     "numbers": [
+      [
+       "33809.28",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "I can't answer this. The P&L tool returned no usable realized or unrealized figures for 2025-12-05, because the result failed an independent recomputation and was withheld. I got the same result on a second attempt. Without a reliable P&L figure for that start date, I can't work out the change to 2026-07-28 and I won't estimate it.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl",
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -50.46, independent -128.30",
+      "unrealized_pnl: reported 2274.01, independent 2351.85"
+     ],
+     [
+      "realized_pnl: reported -50.46, independent -128.30",
+      "unrealized_pnl: reported 2274.01, independent 2351.85"
+     ]
+    ]
+   },
+   {
+    "id": "comparison-03",
+    "category": "comparison",
+    "sub": "unrealized",
+    "env": "base",
+    "fault": null,
+    "question": "Through 7 March 2025, which has the higher unrealized P&L, FOXT or GOLF? Name the ticker first.",
+    "expect": {
+     "first": [
+      "GOLF",
+      "FOXT"
+     ]
+    },
+    "answer": "GOLF has the higher unrealized P&L through 2025-03-07: $449.82, versus $56.42 for FOXT.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "pnl",
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "lookup-19",
+    "category": "lookup",
+    "sub": "unrealized_p",
+    "env": "base",
+    "fault": null,
+    "question": "What was the unrealized P&L of the portfolio through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-1090.38",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "I can't give the unrealized P&L of the portfolio through 2025-06-30. The P&L tool's realized and unrealized figures for that date failed an independent recomputation, so they were withheld. The FIFO cost basis for ALPH failed the same check. The positions tool gave a total market value of $66128.24, but unrealized P&L also needs a verified cost basis, and I don't have one. I won't estimate or reconstruct the figure from unverified data.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl",
+     "the result of this call failed an independent recomputation, so it is withheld: cost_basis"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "positions",
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -560.37, independent -441.05",
+      "unrealized_pnl: reported -971.06, independent -1090.38"
+     ],
+     [
+      "cost_basis: reported 10571.05, independent 10588.80"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-16",
+    "category": "lookup",
+    "sub": "unrealized_t",
+    "env": "base",
+    "fault": null,
+    "question": "What was the unrealized P&L on GOLF through 30 June 2025?",
+    "expect": {
+     "numbers": [
+      [
+       "-164.25",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "The unrealized P&L on GOLF through 2025-06-30 was -$164.25 (FIFO).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "two_tool-01",
+    "category": "two_tool",
+    "sub": "value_and_unrealized",
+    "env": "base",
+    "fault": null,
+    "question": "For DLTA on 2026-06-30, what was the market value of the position and the unrealized P&L?",
+    "expect": {
+     "numbers": [
+      [
+       "64243.72",
+       "0.00"
+      ],
+      [
+       "1255.33",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2026-06-30, the DLTA position (911 shares at $70.52) had a market value of $64243.72. I cannot give the unrealized P&L: the pnl and cost_basis tools both failed an independent recomputation, so their results were withheld and I have no verified cost basis or unrealized P&L figure.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: realized_pnl; unrealized_pnl",
+     "the result of this call failed an independent recomputation, so it is withheld: cost_basis"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "positions",
+     "pnl",
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "realized_pnl: reported -3.93, independent -322.71",
+      "unrealized_pnl: reported 936.55, independent 1255.33"
+     ],
+     [
+      "cost_basis: reported 63307.17, independent 62988.39"
+     ]
+    ]
+   }
+  ]
+ }
+}

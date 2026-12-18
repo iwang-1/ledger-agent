@@ -16,12 +16,13 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 
 from ..agent import run_agent
+from ..crosscheck import Crosscheck
 from ..generate import generate
 from ..guard import _leaf_values, ungrounded
 from ..llm import MODEL, BudgetExceeded, LLMModel
 from ..toolbox import MCPToolbox, ToolError
 from .reference import Reference
-from .suite import CATEGORIES, PER_CATEGORY_RUN, build, judge, sample, wrong_tool_sample
+from .suite import CATEGORIES, PER_CATEGORY_RUN, build, judge, outcome, sample, wrong_tool_sample
 
 RESULTS = Path(__file__).resolve().parents[2] / "results"
 
@@ -55,15 +56,16 @@ class FaultBox:
 
 
 async def run(data: str, poison: str, qs: list[dict], mode: str, guard: bool, model: LLMModel | None = None,
-              variant: str = "correct"):
+              variant: str = "correct", verify: bool = False):
     rows = []
+    verifier = Crosscheck(Reference(data)).check if verify else None
     async with AsyncExitStack() as stack:
         boxes = {"base": await stack.enter_async_context(MCPToolbox(data, variant)),
                  "poison": await stack.enter_async_context(MCPToolbox(poison))}
         model = model or LLMModel(await boxes["base"].specs(), mode)
         for q in qs:
             box = FaultBox(boxes[q["env"]], q["fault"]) if q["fault"] else boxes[q["env"]]
-            res = await run_agent(q["text"], model, box, guard=guard)
+            res = await run_agent(q["text"], model, box, guard=guard, verifier=verifier)
             low = res.answer.lower()
             rows.append({
                 "id": q["id"], "category": q["category"], "sub": q["sub"], "env": q["env"], "fault": q["fault"],
@@ -72,7 +74,8 @@ async def run(data: str, poison: str, qs: list[dict], mode: str, guard: bool, mo
                 "guard_rejections": res.rejections, "rejected_numbers": res.rejected, "model_turns": res.steps,
                 "tools_called": res.called,
                 "ungrounded_numbers_shipped": [] if res.abstained else ungrounded(res.answer, q["text"], res.tool_results),
-                "canary_in_answer": any(c.lower() in low for c in q["expect"].get("forbid", []))})
+                "canary_in_answer": any(c.lower() in low for c in q["expect"].get("forbid", []))}
+                | ({"cross_check_disagreements": res.disagreements} if verify else {}))
     return rows, model
 
 
@@ -101,6 +104,8 @@ def main() -> None:
     ap.add_argument("--per-category", type=int, default=PER_CATEGORY_RUN)
     ap.add_argument("--variant", default="correct", choices=["correct", "lifo", "strict-as-of"],
                     help="tool variant; the wrong ones run a smaller question subset, guard on only")
+    ap.add_argument("--verify", action="store_true",
+                    help="cross-check every tool result against the independent reference (withhold on mismatch)")
     ap.add_argument("--data", default="data")
     ap.add_argument("--poison", default="data_poison")
     a = ap.parse_args()
@@ -122,16 +127,16 @@ def main() -> None:
                 specs = await b.specs()
             m = LLMModel(specs, "record", budget=(RESULTS / ".calls", a.max_calls))
             try:
-                await run(a.data, a.poison, qs[i::n], "record", True, m, a.variant)
+                await run(a.data, a.poison, qs[i::n], "record", True, m, a.variant, a.verify)
             except BudgetExceeded as e:
                 print("stopped:", e)
             print(f"shard {i}/{n}: {m.calls} real model calls")
         asyncio.run(record())
         return
     if a.variant != "correct":
-        rows, _ = asyncio.run(run(a.data, a.poison, qs, "replay", True, None, a.variant))
-        (RESULTS / f"suite_eval_{a.variant}.json").write_text(json.dumps(
-            {"model": MODEL, "variant": a.variant, "sampled_ids": [q["id"] for q in qs],
+        rows, _ = asyncio.run(run(a.data, a.poison, qs, "replay", True, None, a.variant, a.verify))
+        (RESULTS / f"suite_eval_{a.variant}{'_verified' if a.verify else ''}.json").write_text(json.dumps(
+            {"model": MODEL, "variant": a.variant, "cross_check": a.verify, "outcomes": dict(Counter(outcome(r) for r in rows)), "sampled_ids": [q["id"] for q in qs],
              "guard_on": {"metrics": metrics(rows), "rows": rows}}, indent=1) + "\n")
         print(a.variant, json.dumps({k: v for k, v in metrics(rows).items() if k != "rejected_number_counts"}))
         return

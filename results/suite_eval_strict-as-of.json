@@ -1,6 +1,11 @@
 {
  "model": "claude-sonnet-5-5",
  "variant": "strict-as-of",
+ "cross_check": false,
+ "outcomes": {
+  "correct": 8,
+  "wrong_shipped": 2
+ },
  "sampled_ids": [
   "comparison-05",
   "shortcut-01",

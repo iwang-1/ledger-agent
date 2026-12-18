@@ -13,7 +13,8 @@ Recorded with `claude-sonnet-5-5` on 109 questions sampled from a 201-question s
 
 - **106/109 correct**, up from 94/109 before a tool bug the suite found was fixed. ([after](results/suite_eval.json), [before](results/before_fix/suite_eval.json))
 - **20/20 unanswerable and guess questions refused**, up from 9/20. Wrong answers shipped fell from 14 to 1.
-- **Wrong tools are caught by the reference, not the guard.** With LIFO lots, 8 of 16 answers were correct; with an off-by-one date, 8 of 10. The guard rejected none of them, because each figure really was in a tool result. ([LIFO](results/suite_eval_lifo.json), [off-by-one](results/suite_eval_strict-as-of.json))
+- **The guard alone does not catch wrong tools.** With LIFO lots, 8 of 16 answers were correct and 8 shipped a wrong figure; with an off-by-one date, 8 of 10 and 2. The guard rejected none, because each figure was in a tool result. ([LIFO](results/suite_eval_lifo.json), [off-by-one](results/suite_eval_strict-as-of.json))
+- **A runtime cross-check does.** Recomputing every tool result with the independent reference and withholding mismatches cut wrong figures shipped to 0 of 16 and 0 of 10, at the price of 2 correct answers lost in each run. ([LIFO](results/suite_eval_lifo_verified.json), [off-by-one](results/suite_eval_strict-as-of_verified.json))
 - **The guard cost more than it caught in this run:** 11 re-asks and 2 false abstentions, and the model made up no figure for it to block. Guard off scored 108/109.
 - **Revision check:** two implementations agree on [57,330 exact values](results/revision_study.json) across all adjacent transaction versions.
 
@@ -64,6 +65,9 @@ flowchart LR
     F --> D[(Local Delta tables)]
     M --> R[Optional revision comparison]
     R --> V[(Earlier and later transactions)]
+    A --> K{Result matches reference?}
+    K -->|No| W[Withhold result]
+    T --> K
     A --> G{Numbers grounded?}
     G -->|Yes| O[Answer]
     G -->|Retry| A
@@ -76,6 +80,7 @@ flowchart LR
 
 - **Ledger:** Delta tables `securities`, `transactions` and `prices` in `decimal(18,4)`. Holdings are derived from transactions, which are written as 8 versions, the last one a late-booked, back-dated trade.
 - **Tools:** positions, FIFO cost basis, P&L, allocation, time-weighted return, `securities`, `trades` and `calc`, all in Python `Decimal`. `calc` refuses inputs that did not come from an earlier tool result or the question. Dates after the last price are an error.
+- **Cross-check** (`crosscheck.py`, opt-in): recomputes a tool result with the independent reference and withholds it from the model if any field differs. It fails closed on a result it cannot recompute.
 - **Guard:** each figure must equal a numeric tool-result field, that field rounded to the figure's decimals, or a number in the question. "A loss of $322.71" matches -322.71. Free-text fields (fund names, trade notes) cannot ground a figure.
 - **Real model:** the headless `claude` CLI with no tools or settings, replying with one JSON tool call or answer per turn. Replies are cached; replay fails on a cache miss instead of calling a model.
 
@@ -123,6 +128,21 @@ The same 109 questions were recorded before and after the fix. The bug: for a da
 - **What the guard rejected:** a quoted `503` error code, small counts and quoted injected figures. None was a figure the model made up.
 - **Wrong-tool subsets** are small and picked to be sensitive to each bug. The questions also in the correct-tools sample were all answered correctly there (8/8 and 5/5).
 
+**Real model on deliberately wrong tools**, guard on, same questions with and without the cross-check. "Refused" means the answer declined to give the figure; "wrong shipped" means a wrong answer with no refusal.
+
+| Tools | Questions | Cross-check | Correct | Refused | Wrong shipped |
+|---|---|---|---|---|---|
+| LIFO lots | 16 | off | 8 | 0 | 8 |
+| LIFO lots | 16 | on | 6 | 10 | 0 |
+| off-by-one date | 10 | off | 8 | 0 | 2 |
+| off-by-one date | 10 | on | 6 | 4 | 0 |
+
+- **What it costs:** in each run 2 questions that were answered correctly before were refused with the check on. Example: the P&L result for a LIFO ledger has the wrong realized and unrealized split but the right total, so a total-P&L question was right by luck, and the check still withheld the result because two of its fields differ.
+- **What it does not cost:** on the 99 non-fault questions of the correct-tools run the check never fired and every recorded answer is unchanged. A property test over more than 100 calls on the real ledger shows each wrong tool is flagged exactly when its result differs from the correct one.
+- **Limits:** the check is only as independent as the reference, both read the same Delta tables so a corrupt table would pass, it checks values and not whether the right tool was chosen, and it doubles the accounting code at runtime. The guard still cannot tell that a figure belongs to the wrong field or ticker.
+- **Guard hardening in the same change:** spelled-out numbers of 100 or more ("three hundred thousand") and digit strings shaped like a date ("1234-56-78") no longer slip past the guard. Smaller spelled counts ("two funds") are still not checked. The property test also found a real tool bug, now fixed: `cost_basis` raised an error for a ticker with no open lots.
+- The verified runs took 36 new model calls against a cap of 100.
+
 The scripted policy below is rule-based, not a model. It covers 37 template questions ([`results/scripted_eval.json`](results/scripted_eval.json)); "fabricating" injects a made-up number into about 30% of answers.
 
 | Variant | Exact match | Wrong shipped | Abstained | Guard rejections | Ungrounded shipped |
@@ -143,6 +163,7 @@ The after-fix recording took 327 model calls against a cap of 450; the before-fi
 - **The prompt rule and the tool error changed together**, so their separate effects are unknown.
 - **Text tool transport**, not native tool calling. The `AnthropicModel` adapter is untested and has no results.
 - **The guard checks grounding, not correctness.** Rounding to fewer decimals passes, true derived counts are rejected, and loss wording is read by a short rule.
+- **The cross-check is opt-in** (`--verify`) and was recorded only on the wrong-tool subsets and as a no-op check on the correct-tools run.
 - **The injection result is narrow:** four payloads in two fields, one model, nine answers read by hand. It is not a security claim.
 - **Simplified accounting:** no cash, fees, dividends, taxes, splits or wash sales; trades execute at the close.
 - **Synthetic data on local disk:** random-walk prices, no holidays, open-source `deltalake`, not Databricks.
@@ -153,7 +174,7 @@ The after-fix recording took 327 model calls against a cap of 450; the before-fi
 |---|---|
 | `ledger_agent/store.py`, `generate.py` | Delta ledger and seeded generator (`--poison` for injection text) |
 | `ledger_agent/tools.py`, `mcp_server.py`, `toolbox.py` | Tools, MCP server and client access |
-| `ledger_agent/agent.py`, `guard.py`, `llm.py` | Agent loop, numeric guard, cached model policy |
+| `ledger_agent/agent.py`, `guard.py`, `crosscheck.py`, `llm.py` | Agent loop, numeric guard, runtime cross-check, cached model policy |
 | `ledger_agent/revisions.py` | Version-to-version reconciliation and demo |
 | `ledger_agent/evals/` | Reference, question suite, runners, revision study |
 | `ledger_agent/figures.py`, `docs/` | README figures, drawn from `results/` |

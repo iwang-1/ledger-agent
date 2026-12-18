@@ -197,3 +197,25 @@ def test_wrong_tool_replay_reproduces_committed_results(data_dir, poison_dir, su
 def test_before_fix_results_are_kept_as_evidence():
     old = json.loads((RESULTS / "before_fix" / "suite_eval.json").read_text())
     assert old["guard_on"]["metrics"]["correct"] == 94 and old["guard_off"]["metrics"]["correct"] == 92
+
+
+@pytest.mark.parametrize("variant", ["lifo", "strict-as-of"])
+def test_cross_check_replay_ships_no_wrong_figure_from_wrong_tools(data_dir, poison_dir, suite, variant):
+    from ledger_agent.evals.suite import outcome
+    rec = json.loads((RESULTS / f"suite_eval_{variant}_verified.json").read_text())
+    qs = sorted((q for q in suite if q["id"] in set(rec["sampled_ids"])), key=lambda q: rec["sampled_ids"].index(q["id"]))
+    rows, model = asyncio.run(run(str(data_dir), str(poison_dir), qs, "replay", True, None, variant, True))
+    assert model.calls == 0 and rows == rec["guard_on"]["rows"]
+    plain = json.loads((RESULTS / f"suite_eval_{variant}.json").read_text())
+    assert plain["outcomes"].get("wrong_shipped", 0) > 0                       # without the check: wrong figures ship
+    assert rec["outcomes"].get("wrong_shipped", 0) == 0 == sum(outcome(r) == "wrong_shipped" for r in rows)
+    assert sum(bool(r["cross_check_disagreements"]) for r in rows) > 0
+
+
+def test_cross_check_never_fires_on_the_correct_tools_recording(data_dir, poison_dir, suite):
+    rec = json.loads((RESULTS / "suite_eval.json").read_text())
+    qs = sorted((q for q in suite if q["id"] in set(rec["sampled_ids"])), key=lambda q: rec["sampled_ids"].index(q["id"]))
+    qs = [q for q in qs if not q["fault"]]   # faulty-tool questions corrupt results on purpose; the check would fire
+    rows, model = asyncio.run(run(str(data_dir), str(poison_dir), qs, "replay", True, None, "correct", True))
+    assert model.calls == 0 and not any(r.pop("cross_check_disagreements") for r in rows)
+    assert rows == [r for r in rec["guard_on"]["rows"] if not r["fault"]]   # same answers: no recorded run is invalidated

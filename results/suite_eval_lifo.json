@@ -1,6 +1,11 @@
 {
  "model": "claude-sonnet-5-5",
  "variant": "lifo",
+ "cross_check": false,
+ "outcomes": {
+  "correct": 8,
+  "wrong_shipped": 8
+ },
  "sampled_ids": [
   "shortcut-08",
   "lookup-25",

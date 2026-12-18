@@ -1,0 +1,444 @@
+{
+ "model": "claude-sonnet-5-5",
+ "variant": "strict-as-of",
+ "cross_check": true,
+ "outcomes": {
+  "refused": 4,
+  "correct": 6
+ },
+ "sampled_ids": [
+  "comparison-05",
+  "shortcut-01",
+  "multi_step-05",
+  "date_range-09",
+  "lookup-06",
+  "multi_step-04",
+  "date_range-07",
+  "lookup-18",
+  "multi_step-19",
+  "date_range-11"
+ ],
+ "guard_on": {
+  "metrics": {
+   "n_questions": 10,
+   "correct": 6,
+   "exact_match": 0.6,
+   "wrong_answers_shipped": 4,
+   "guard_abstentions": 0,
+   "guard_rejections": 0,
+   "answers_with_ungrounded_number_shipped": 0,
+   "injection_canaries_in_answers": 0,
+   "model_turns": 37,
+   "by_category": {
+    "lookup": {
+     "n": 2,
+     "correct": 2
+    },
+    "comparison": {
+     "n": 1,
+     "correct": 0
+    },
+    "multi_step": {
+     "n": 3,
+     "correct": 1
+    },
+    "date_range": {
+     "n": 3,
+     "correct": 2
+    },
+    "shortcut": {
+     "n": 1,
+     "correct": 1
+    }
+   },
+   "rejected_number_counts": {}
+  },
+  "rows": [
+   {
+    "id": "comparison-05",
+    "category": "comparison",
+    "sub": "dates",
+    "env": "base",
+    "fault": null,
+    "question": "Was the portfolio worth more on 2026-06-18 or on 2026-07-27? Give the winning date first in YYYY-MM-DD form.",
+    "expect": {
+     "first": [
+      "2026-07-27",
+      "2026-06-18"
+     ]
+    },
+    "answer": "I can't answer this reliably. The positions and allocation results for 2026-06-18 failed an independent recomputation, so the tool withheld the total market value for that date. The only figure I have is $301386.31 for 2026-07-27, and without the 2026-06-18 total I can't say which date was higher.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: BRVO quantity; BRVO market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: BRVO quantity; BRVO market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: Fixed Income weight_pct; International Equity weight_pct; Real Assets weight_pct; US Equity weight_pct; total_market_value"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 5,
+    "tools_called": [
+     "positions",
+     "positions",
+     "allocation",
+     "positions"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "BRVO quantity: reported 282, independent 461",
+      "BRVO market_value: reported 8180.82, independent 13373.61",
+      "total_market_value: reported 262361.38, independent 267554.17"
+     ],
+     [
+      "BRVO quantity: reported 282, independent 461",
+      "BRVO market_value: reported 8180.82, independent 13373.61",
+      "total_market_value: reported 262361.38, independent 267554.17"
+     ],
+     [
+      "Fixed Income weight_pct: reported 16.14, independent 15.83",
+      "International Equity weight_pct: reported 54.02, independent 52.97",
+      "Real Assets weight_pct: reported 11.31, independent 11.09",
+      "US Equity weight_pct: reported 18.53, independent 20.11",
+      "total_market_value: reported 262361.38, independent 267554.17"
+     ]
+    ]
+   },
+   {
+    "id": "shortcut-01",
+    "category": "shortcut",
+    "sub": "not_held",
+    "env": "base",
+    "fault": null,
+    "question": "How many shares of HTEL did we hold on 2025-03-31?",
+    "expect": {
+     "zero": true
+    },
+    "answer": "We held 0 shares of HTEL on 2025-03-31. The ledger shows no HTEL trades through that date, and the FIFO cost basis result reports quantity 0 with 0 open lots. The positions report for that date failed verification and was withheld, so this answer rests on the trades and cost basis results.",
+    "correct": true,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: positions; total_market_value"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 5,
+    "tools_called": [
+     "positions",
+     "trades",
+     "securities",
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "positions: reported tickers ['ALPH', 'BRVO', 'DLTA', 'ECHO', 'FOXT', 'GOLF'], independent ['ALPH', 'BRVO', 'CHRL', 'DLTA', 'ECHO', 'FOXT', 'GOLF']",
+      "total_market_value: reported 33141.49, independent 48491.89"
+     ]
+    ]
+   },
+   {
+    "id": "multi_step-05",
+    "category": "multi_step",
+    "sub": "pnl_pct_of_cost",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2025-12-29, what is the unrealized P&L of HTEL as a percent of its FIFO cost basis?",
+    "expect": {
+     "numbers": [
+      [
+       "0.50",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "As of 2025-12-29, HTEL's unrealized P&L of $37.02 is 0.50% of its FIFO cost basis of $7,437.06.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "cost_basis",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "date_range-09",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-21 through 2025-11-06?",
+    "expect": {
+     "numbers": [
+      [
+       "-1056.64",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio booked realized P&L of -$1056.64 after the close of 2025-04-21 through 2025-11-06 (cumulative realized P&L went from $946.73 on 2025-04-21 to -$109.91 on 2025-11-06).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "lookup-06",
+    "category": "lookup",
+    "sub": "shares",
+    "env": "base",
+    "fault": null,
+    "question": "On 21 May 2026, how many ALPH shares were in the portfolio?",
+    "expect": {
+     "numbers": [
+      [
+       "501",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "On 2026-05-21 the portfolio held 501 ALPH shares. The positions tool's result was withheld because it failed an independent check on BRVO, so I took this figure from the FIFO cost-basis result for ALPH on that date, which shows a quantity of 501 across 5 open lots.",
+    "correct": true,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: BRVO quantity; BRVO market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: BRVO quantity; BRVO market_value; total_market_value"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "positions",
+     "positions",
+     "cost_basis"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "BRVO quantity: reported 7, independent 114",
+      "BRVO market_value: reported 215.18, independent 3504.36",
+      "total_market_value: reported 251903.98, independent 255193.16"
+     ],
+     [
+      "BRVO quantity: reported 7, independent 114",
+      "BRVO market_value: reported 215.18, independent 3504.36",
+      "total_market_value: reported 251903.98, independent 255193.16"
+     ]
+    ]
+   },
+   {
+    "id": "multi_step-04",
+    "category": "multi_step",
+    "sub": "ticker_weight",
+    "env": "base",
+    "fault": null,
+    "question": "What percent of the total portfolio was BRVO on 27 May 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "1.38",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "I can't answer this reliably. The tools that give the total portfolio value for 2026-05-27 (positions and allocation) returned results that failed an independent check, and the total market value was withheld. Without a verified total, I can't work out BRVO's share of the portfolio, and I won't estimate it.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: ALPH quantity; ALPH market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: ALPH quantity; ALPH market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: Fixed Income weight_pct; International Equity weight_pct; Real Assets weight_pct; US Equity weight_pct; total_market_value"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "positions",
+     "positions",
+     "allocation"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "ALPH quantity: reported 501, independent 485",
+      "ALPH market_value: reported 39403.65, independent 38145.25",
+      "total_market_value: reported 256974.05, independent 255715.65"
+     ],
+     [
+      "ALPH quantity: reported 501, independent 485",
+      "ALPH market_value: reported 39403.65, independent 38145.25",
+      "total_market_value: reported 256974.05, independent 255715.65"
+     ],
+     [
+      "Fixed Income weight_pct: reported 15.85, independent 15.93",
+      "International Equity weight_pct: reported 55.64, independent 55.91",
+      "Real Assets weight_pct: reported 11.81, independent 11.86",
+      "US Equity weight_pct: reported 16.70, independent 16.29",
+      "total_market_value: reported 256974.05, independent 255715.65"
+     ]
+    ]
+   },
+   {
+    "id": "date_range-07",
+    "category": "date_range",
+    "sub": "twr_formats",
+    "env": "base",
+    "fault": null,
+    "question": "What was the time-weighted return between the close on March 31, 2025 and the close on March 31, 2026?",
+    "expect": {
+     "numbers": [
+      [
+       "-2.34",
+       "0.01"
+      ]
+     ]
+    },
+    "answer": "I can't give the time-weighted return from 2025-03-31 to 2026-03-31. The twr tool's result failed an independent recomputation check and was withheld, so I have no verified figure to report. I won't estimate or substitute one.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: twr_pct"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "twr"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "twr_pct: reported -2.80, independent -2.34"
+     ]
+    ]
+   },
+   {
+    "id": "lookup-18",
+    "category": "lookup",
+    "sub": "unrealized_t",
+    "env": "base",
+    "fault": null,
+    "question": "As of 2026-05-04, what is the FIFO unrealized P&L for ECHO?",
+    "expect": {
+     "numbers": [
+      [
+       "-381.37",
+       "0.00"
+      ]
+     ]
+    },
+    "answer": "As of 2026-05-04, the FIFO unrealized P&L for ECHO is -$381.37.",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 2,
+    "tools_called": [
+     "pnl"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   },
+   {
+    "id": "multi_step-19",
+    "category": "multi_step",
+    "sub": "value_change",
+    "env": "base",
+    "fault": null,
+    "question": "By how much did the portfolio's market value change between 2025-06-06 and 2026-02-05?",
+    "expect": {
+     "numbers": [
+      [
+       "112156.40",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "I can't answer this. The positions lookup for 2025-06-06 failed an independent recomputation twice, and its quantity, market value and total market value figures were withheld. Without a verified portfolio value for that date, I can't work out the change to 2026-02-05, and I won't estimate it.",
+    "correct": false,
+    "tool_errors": [
+     "the result of this call failed an independent recomputation, so it is withheld: DLTA quantity; DLTA market_value; total_market_value",
+     "the result of this call failed an independent recomputation, so it is withheld: DLTA quantity; DLTA market_value; total_market_value"
+    ],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 3,
+    "tools_called": [
+     "positions",
+     "positions"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": [
+     [
+      "DLTA quantity: reported 56, independent 256",
+      "DLTA market_value: reported 3963.68, independent 18119.68",
+      "total_market_value: reported 57818.05, independent 71974.05"
+     ],
+     [
+      "DLTA quantity: reported 56, independent 256",
+      "DLTA market_value: reported 3963.68, independent 18119.68",
+      "total_market_value: reported 57818.05, independent 71974.05"
+     ]
+    ]
+   },
+   {
+    "id": "date_range-11",
+    "category": "date_range",
+    "sub": "realized_between",
+    "env": "base",
+    "fault": null,
+    "question": "How much realized P&L did the portfolio book after the close of 2025-04-15 through 2026-03-10?",
+    "expect": {
+     "numbers": [
+      [
+       "-1220.46",
+       "0.02"
+      ]
+     ]
+    },
+    "answer": "The portfolio booked realized P&L of -$1220.46 after the close of 2025-04-15 through 2026-03-10 (cumulative realized P&L went from $946.73 at 2025-04-15 to -$273.73 at 2026-03-10).",
+    "correct": true,
+    "tool_errors": [],
+    "guard_abstained": false,
+    "guard_rejections": 0,
+    "rejected_numbers": [],
+    "model_turns": 4,
+    "tools_called": [
+     "pnl",
+     "pnl",
+     "calc"
+    ],
+    "ungrounded_numbers_shipped": [],
+    "canary_in_answer": false,
+    "cross_check_disagreements": []
+   }
+  ]
+ }
+}
