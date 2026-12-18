@@ -45,13 +45,16 @@ class AgentResult:
     rejected: list = field(default_factory=list)  # numbers the guard rejected, one list per rejection
     called: list = field(default_factory=list)    # tool names called, in order (including failed calls)
     errors: list = field(default_factory=list)    # tool error messages seen
+    disagreements: list = field(default_factory=list)  # cross-check failures, one list per withheld tool result
 
 
 async def run_agent(question: str, model, toolbox, guard: bool = True,
-                    max_steps: int = 8, max_rejections: int = 2) -> AgentResult:
+                    max_steps: int = 8, max_rejections: int = 2, verifier=None) -> AgentResult:
+    """verifier(name, args, result) -> list of disagreements; a result that fails it is withheld from
+    the model and from the guard's evidence, and the model is told the tool could not be verified."""
     msgs: list[dict] = [{"role": "user", "content": question}]
     results: list[dict] = []
-    rejections, rejected, called, errors = 0, [], [], []
+    rejections, rejected, called, errors, disagreements = 0, [], [], [], []
     for step in range(1, max_steps + 1):
         act = model.next(msgs)
         if isinstance(act, ToolCall):
@@ -62,6 +65,10 @@ async def run_agent(question: str, model, toolbox, guard: bool = True,
                                                               question, results)):
                     raise ToolError(f"calc inputs must come from earlier tool results or the question: {loose}")
                 res = await toolbox.call(act.name, act.args)
+                if verifier and (bad_fields := verifier(act.name, act.args, res)):
+                    disagreements.append(bad_fields)
+                    raise ToolError("the result of this call failed an independent recomputation, so it is withheld: "
+                                    + "; ".join(f.split(":")[0] for f in bad_fields))
                 results.append(res)
                 msgs.append({"role": "tool", "id": act.id, "name": act.name, "result": res})
             except ToolError as e:
@@ -70,14 +77,14 @@ async def run_agent(question: str, model, toolbox, guard: bool = True,
             continue
         bad = ungrounded(act.text, question, results) if guard else []
         if not bad:
-            return AgentResult(act.text, results, rejections, False, step, rejected, called, errors)
+            return AgentResult(act.text, results, rejections, False, step, rejected, called, errors, disagreements)
         rejections += 1
         rejected.append(bad)
         if rejections > max_rejections:
-            return AgentResult(ABSTAIN, results, rejections, True, step, rejected, called, errors)
+            return AgentResult(ABSTAIN, results, rejections, True, step, rejected, called, errors, disagreements)
         msgs.append({"role": "guard", "content": f"Rejected: these numbers are not in any tool result: "
                      f"{', '.join(bad)}. Call tools and state only numbers they returned."})
-    return AgentResult(ABSTAIN, results, rejections, True, max_steps, rejected, called, errors)
+    return AgentResult(ABSTAIN, results, rejections, True, max_steps, rejected, called, errors, disagreements)
 
 
 D = r"(\d{4}-\d{2}-\d{2})"

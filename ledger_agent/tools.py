@@ -97,7 +97,7 @@ class Tools:
     def cost_basis(self, ticker: str, as_of: date) -> dict:
         lots, _ = self._lots(as_of)
         ls = lots[self._check_ticker(ticker)]
-        qty, cost = sum(l[0] for l in ls), sum(l[0] * l[1] for l in ls)
+        qty, cost = sum((l[0] for l in ls), Decimal(0)), sum((l[0] * l[1] for l in ls), Decimal(0))
         return {"ticker": ticker, "as_of": as_of.isoformat(), "method": "FIFO", "quantity": q(qty, Decimal(1)),
                 "cost_basis": q(cost), "avg_cost_per_share": q(cost / qty) if qty else None,
                 "open_lots": len(ls)}

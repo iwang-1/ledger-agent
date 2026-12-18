@@ -71,3 +71,24 @@ def test_numbers_in_free_text_fields_do_not_ground_anything():
     assert ungrounded("The portfolio is worth $7,654,321.00.", "q", r) == ["$7,654,321.00"]
     assert ungrounded("Every fund returned 99.99%.", "q", r) == ["99.99%"]
     assert ungrounded("The price was $44.10.", "q", r) == []        # numeric fields still ground
+
+
+def test_spelled_out_large_numbers_cannot_slip_past_the_guard():
+    r = [{"total": "300000.00", "n": "205"}]
+    assert ungrounded("It is worth three hundred thousand dollars.", "q", r) == []
+    assert ungrounded("It is worth two hundred and five shares.", "q", r) == []
+    assert ungrounded("It is worth four hundred thousand dollars.", "q", r) == ["four hundred thousand"]
+    assert ungrounded("About one million dollars.", "q", r) == ["one million"]
+    assert ungrounded("Two funds hold it.", "q", r) == []                      # small spelled counts are not checked
+
+
+def test_scaled_and_dressed_up_numbers_are_still_checked():
+    r = [{"total": "1234567.89"}]
+    assert ungrounded("Worth $1.5 million.", "q", r) == ["$1.5"]
+    assert ungrounded("Worth 1.2M.", "q", r) == ["1.2"]
+    assert ungrounded("Worth 1234-56-78 dollars.", "q", r) != []              # not a calendar date, so not ignored
+    assert ungrounded("As of 2026-02-26 it was $1,234,567.89.", "q", r) == []   # a real date still is ignored
+
+
+def test_a_number_from_the_question_is_not_a_license_for_others():
+    assert ungrounded("Selling 50 shares at $20.00 gives $1,000.00.", "Sell 50 shares?", [{"price": "20.00"}]) == ["$1,000.00"]

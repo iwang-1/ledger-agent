@@ -14,6 +14,7 @@ notes) are ignored, so text injected into the ledger cannot ground a number.
 from __future__ import annotations
 
 import re
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
@@ -24,11 +25,55 @@ NEG_CUE = re.compile(r"\b(?:loss(?:es)?|lost|negative|deficit|drawdown|down|decl
                      r"(?:\s+(?!(?:to|from|at|in|on|and|than)\b)[A-Za-z']+){0,3}[\s:$(]*$", re.IGNORECASE)
 
 
+def _is_date(s: str) -> bool:
+    """Only a real calendar date is ignored; '1234-56-78' is a number dressed up as a date."""
+    try:
+        date.fromisoformat(s)
+        return True
+    except ValueError:
+        return False
+
+
+UNITS = {w: i for i, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"])}
+TENS = {w: 10 * i for i, w in enumerate(["_", "_", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]) if w != "_"}
+SCALES = {"hundred": 100, "thousand": 1000, "million": 10**6, "billion": 10**9}
+
+
+def spelled_numbers(text: str) -> list[tuple[str, Decimal]]:
+    """Numbers written in words that are 100 or more ("three hundred thousand"). Smaller spelled-out
+    counts ("two funds") are not checked: shortcut, they would reject ordinary prose."""
+    out, run, prev = [], [], ""
+    for tok in re.findall(r"[a-z]+|[^a-z]", text.lower()) + ["."]:
+        if tok in UNITS or tok in TENS or tok in SCALES or (tok == "and" and run):
+            run.append(tok)
+            continue
+        if tok in (" ", "-") and run:
+            continue
+        while run and run[-1] == "and":
+            run.pop()
+        if any(w in SCALES for w in run) and not (len(run) == 1 and prev[-1:].isdigit()):  # "1.5 million" is digits
+            total = cur = 0
+            for w in run:
+                if w == "and":
+                    continue
+                if w in SCALES and SCALES[w] == 100:
+                    cur = (cur or 1) * 100
+                elif w in SCALES:
+                    total, cur = total + (cur or 1) * SCALES[w], 0
+                else:
+                    cur += UNITS.get(w) or TENS[w]
+            out.append((" ".join(run), Decimal(total + cur)))
+        run = []
+        if tok.strip() and tok != "-":
+            prev = tok
+    return out
+
+
 def numbers(text: str) -> list[tuple[str, Decimal, int]]:
     """(as written, value, decimals) for each number in text, ISO dates removed. The value is
     negative for an explicit minus sign or when a loss word governs the figure."""
     text = text.replace("\u2212", "-")  # unicode minus
-    text = ISO_DATE.sub(lambda m: " " * len(m.group()), text)
+    text = ISO_DATE.sub(lambda m: " " * len(m.group()) if _is_date(m.group()) else m.group(), text)
     out = []
     for m in NUM.finditer(text):
         digits = m.group(2).replace(",", "")
@@ -57,7 +102,7 @@ def ungrounded(answer: str, question: str, tool_results: list[dict]) -> list[str
     source = [s for _, v, _ in numbers(question) for s in (v, abs(v))]
     for r in tool_results:
         source += _leaf_values(r)
-    bad = []
+    bad = [raw for raw, v in spelled_numbers(answer) if v not in source]
     for raw, v, dec in numbers(answer):
         unit = Decimal(1).scaleb(-dec)
         if not any(s.quantize(unit, ROUND_HALF_UP) == v for s in source):

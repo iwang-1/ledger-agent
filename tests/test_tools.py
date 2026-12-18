@@ -82,3 +82,8 @@ def test_lifo_variant_is_actually_different():
 
 def test_strict_as_of_variant_drops_same_day_trades():
     assert StrictAsOfTools(tiny(TXNS, PRICES)).positions(D("2026-01-05"))["total_market_value"] == "120.00"
+
+
+def test_cost_basis_of_a_ticker_with_no_open_lots_is_zero_not_an_error(t):
+    r = t.cost_basis("BBB", D("2026-01-02"))   # BBB is first bought on 01-06
+    assert (r["quantity"], r["cost_basis"], r["avg_cost_per_share"], r["open_lots"]) == ("0", "0.00", None, 0)
